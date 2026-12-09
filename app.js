@@ -12,7 +12,13 @@
       elRemovedList = $('removedList'), elUndo = $('undoBtn'),
       elRestoreAll = $('restoreAllBtn'), elExport = $('exportBtn'),
       elMeta = $('resultMeta'), elMetaCount = $('metaCount'), elMetaRound = $('metaRound'),
-      elHistory = $('historyList'), elFlash = $('flash'), elFlashText = $('flashText');
+      elHistory = $('historyList'), elFlash = $('flash'), elFlashText = $('flashText'),
+      elSetSel = $('setSel'), elSetNew = $('setNewBtn'), elSetRename = $('setRenameBtn'),
+      elSetDel = $('setDelBtn'), elSetForm = $('setForm'), elSetName = $('setNameInput'),
+      elSetCreate = $('setCreateBtn'), elSetCreateTemp = $('setCreateTempBtn'),
+      elSetCancel = $('setFormCancel'), elSetInfo = $('setInfo'),
+      elExChips = $('exChips'), elHistClear = $('histClear'),
+      elStUndo = $('stUndo'), elStRedo = $('stRedo'), elStBack = $('stBack'), elAcc = $('accBtn');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var lowPower = window.innerWidth < 700
@@ -27,21 +33,160 @@
     && (!navigator.deviceMemory || navigator.deviceMemory >= 8);
   if(smoothMotion) document.body.classList.add('motion');
 
-  var removed = new Set();
-  var lastPicks = [];
-  var lastPad = 0;
-  var historyData = [];
-  var HISTORY_TTL = 12 * 60 * 60 * 1000;   /* 历史记录只保留 12 小时 */
+  /* ================= 常量 ================= */
+  var SETS_KEY = 'rollcall.v2';
+  var TEMP_KEY = 'rollcall.temp.v1';
+  var LEGACY_KEY = 'rollcall.v1';
+  var TTL = 7 * 24 * 60 * 60 * 1000;   /* 每套抽取集保留 7 天 */
+  var MAX_HISTORY = 60;
+  var MAX_UNDO = 30;
+  var EX_CHIP_LIMIT = 24;
 
-  function pruneHistory(){
-    var cut = Date.now() - HISTORY_TTL, i = historyData.length, changed = false;
-    while(i--){
-      var it = historyData[i];
-      if(!it || !isFinite(it.ts) || it.ts < cut){ historyData.splice(i, 1); changed = true; }
-    }
-    return changed;
-  }
+  /* ================= 状态 ================= */
+  var store = { v: 2, active: '', list: [] };
+  var cur = null;            /* 当前抽取集 */
   var rolling = false;
+  var accOn = false;         /* 累计展示 */
+  var saveTimer = null;
+
+  function uid(){
+    return 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  }
+
+  function blankSet(name, temp){
+    return {
+      id: uid(),
+      name: name,
+      temp: !!temp,
+      lastAt: Date.now(),
+      cfg: { s: '1', e: '52', x: '', c: '1', u: true, acc: false },
+      removed: [],
+      history: [],
+      session: [],
+      lastPicks: [],
+      lastPad: 0,
+      undo: [],
+      redo: []
+    };
+  }
+
+  function num(v, d){ var n = parseInt(v, 10); return isFinite(n) ? n : d; }
+
+  function normalizeHist(it){
+    if(!it || !Array.isArray(it.ids)) return null;
+    return {
+      ids: it.ids.map(String),
+      ts: isFinite(it.ts) ? it.ts : Date.now(),
+      time: typeof it.time === 'string' ? it.time : '',
+      pool: isFinite(it.pool) ? it.pool : 0,
+      round: isFinite(it.round) ? it.round : 0
+    };
+  }
+
+  function normalizeSet(o){
+    var s = blankSet(typeof o.name === 'string' && o.name ? o.name : '抽取集', !!o.temp);
+    if(typeof o.id === 'string' && o.id) s.id = o.id;
+    s.lastAt = isFinite(o.lastAt) ? o.lastAt : Date.now();
+    var c = o.cfg || {};
+    s.cfg = {
+      s: typeof c.s === 'string' ? c.s : '1',
+      e: typeof c.e === 'string' ? c.e : '52',
+      x: typeof c.x === 'string' ? c.x : '',
+      c: typeof c.c === 'string' ? c.c : '1',
+      u: c.u !== false,
+      acc: !!c.acc
+    };
+    if(Array.isArray(o.removed)) s.removed = o.removed.map(function(v){ return num(v, -1); }).filter(function(v){ return v >= 0; });
+    if(Array.isArray(o.history)) s.history = o.history.map(normalizeHist).filter(Boolean).slice(0, MAX_HISTORY);
+    if(Array.isArray(o.session)){
+      s.session = o.session.filter(function(g){ return g && Array.isArray(g.picks); }).map(function(g){
+        return { round: num(g.round, 0), picks: g.picks.map(function(v){ return num(v, -1); }).filter(function(v){ return v >= 0; }), pool: num(g.pool, 0) };
+      });
+    }
+    if(Array.isArray(o.lastPicks)) s.lastPicks = o.lastPicks.map(function(v){ return num(v, -1); }).filter(function(v){ return v >= 0; });
+    s.lastPad = num(o.lastPad, 0);
+    return s;
+  }
+
+  function getSet(id){
+    for(var i = 0; i < store.list.length; i++) if(store.list[i].id === id) return store.list[i];
+    return null;
+  }
+
+  /* ================= 读取 / 保存 ================= */
+  function pruneSets(){
+    var cut = Date.now() - TTL;
+    var before = store.list.length;
+    store.list = store.list.filter(function(s){
+      if(s.temp) return true;
+      return !(s.lastAt && s.lastAt < cut);
+    });
+    store.list.forEach(function(s){
+      s.history = s.history.filter(function(it){ return it && isFinite(it.ts) && it.ts >= cut; });
+    });
+    return before !== store.list.length;
+  }
+
+  function loadAll(){
+    var d = null;
+    try{ d = JSON.parse(localStorage.getItem(SETS_KEY) || 'null'); }catch(e){}
+
+    if(d && d.v === 2 && Array.isArray(d.list) && d.list.length){
+      store = { v: 2, active: d.active || '', list: d.list.map(normalizeSet) };
+    }else{
+      store = { v: 2, active: 'main', list: [] };
+      var s = blankSet('默认班级', false);
+      s.id = 'main';
+      var raw = null;
+      try{ raw = localStorage.getItem(LEGACY_KEY); }catch(e){}
+      if(raw){
+        try{
+          var o = JSON.parse(raw);
+          if(o && typeof o === 'object'){
+            if(typeof o.s === 'string') s.cfg.s = o.s;
+            if(typeof o.e === 'string') s.cfg.e = o.e;
+            if(typeof o.x === 'string') s.cfg.x = o.x;
+            if(typeof o.c === 'string') s.cfg.c = o.c;
+            if(typeof o.u === 'boolean') s.cfg.u = o.u;
+            if(Array.isArray(o.r)) s.removed = o.r.map(function(v){ return num(v, -1); }).filter(function(v){ return v >= 0; });
+            if(Array.isArray(o.h)) s.history = o.h.map(normalizeHist).filter(Boolean).slice(0, MAX_HISTORY);
+          }
+        }catch(e){}
+      }
+      store.list.push(s);
+    }
+
+    var t = null;
+    try{ t = JSON.parse(sessionStorage.getItem(TEMP_KEY) || 'null'); }catch(e){}
+    if(t && t.id){ t = normalizeSet(t); t.temp = true; store.list.push(t); }
+
+    pruneSets();
+
+    if(!store.list.length){
+      var d2 = blankSet('默认班级', false);
+      store.list.push(d2);
+      store.active = d2.id;
+    }
+    if(!getSet(store.active)) store.active = store.list[0].id;
+  }
+
+  function saveNow(){
+    if(cur) cur.lastAt = Date.now();
+    var persistent = { v: 2, active: store.active, list: store.list.filter(function(s){ return !s.temp; }) };
+    try{ localStorage.setItem(SETS_KEY, JSON.stringify(persistent)); }catch(e){}
+
+    var temp = null;
+    store.list.forEach(function(s){ if(s.temp) temp = s; });
+    try{
+      if(temp) sessionStorage.setItem(TEMP_KEY, JSON.stringify(temp));
+      else sessionStorage.removeItem(TEMP_KEY);
+    }catch(e){}
+  }
+
+  function saveLater(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 320);
+  }
 
   /* ================= 等概率随机 ================= */
   var cryptoObj = window.crypto || window.msCrypto;
@@ -100,7 +245,7 @@
       parts.length = 0;
       var n = W < 620 ? 110 : 200;
       for(var i = 0; i < n; i++){
-        var k = Math.pow(Math.random(), 1.25);      /* 0 中心 → 1 外围 */
+        var k = Math.pow(Math.random(), 1.25);
         var arm = i % 3;
         var speck = Math.random() < 0.05;
         parts.push({
@@ -130,7 +275,6 @@
 
       var R = Math.min(W, H) * (W < 620 ? 0.54 : 0.46);
       var spin = t * 0.00115;
-      /* 聚散：先收拢，随后缓慢呼吸 */
       var gather = (0.62 + Math.min(t / 900, 1) * 0.42) * (1 + Math.sin(t * 0.0016) * 0.06);
 
       var core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.95);
@@ -195,7 +339,6 @@
     return { start:start, end:end };
   })();
 
-
   /* ================= 解析 / 校验 ================= */
   function parseExcluded(text){
     var set = new Set(), invalid = [];
@@ -244,9 +387,10 @@
 
     var ex = parseExcluded(elExclude.value);
     var exclSet = ex.set;
+    var removedSet = new Set(cur ? cur.removed : []);
 
     var inRangeRemoved = 0;
-    removed.forEach(function(n){ if(n >= a && n <= b) inRangeRemoved++; });
+    removedSet.forEach(function(n){ if(n >= a && n <= b) inRangeRemoved++; });
 
     var excludedCount = 0;
     exclSet.forEach(function(n){ if(n >= a && n <= b) excludedCount++; });
@@ -254,7 +398,7 @@
 
     var pool = [];
     for(var n = a; n <= b; n++){
-      if(exclSet.has(n) || removed.has(n)) continue;
+      if(exclSet.has(n) || removedSet.has(n)) continue;
       pool.push(n);
     }
 
@@ -308,6 +452,11 @@
 
   /* ================= 结果卡片自适应 ================= */
   var GAP = 10;
+  var LAYOUT_KEYS = ['--cols', '--chip-w', '--chip-h', '--chip-fs', '--chips-max'];
+
+  function clearLayout(){
+    LAYOUT_KEYS.forEach(function(k){ elDisplay.style.removeProperty(k); });
+  }
 
   function computeLayout(n, len){
     var W = Math.max(180, elDisplay.clientWidth - 34);
@@ -384,12 +533,14 @@
     return Math.max(26, fs);
   }
 
-  /* ================= 渲染 ================= */
+  /* ================= 渲染：结果 ================= */
+  function sortedNum(arr){
+    return arr.slice().sort(function(x, y){ return x - y; });
+  }
+
   function renderIdle(){
+    clearLayout();
     elDisplay.classList.remove('result');
-    ['--cols', '--chip-w', '--chip-h', '--chip-fs', '--chips-max'].forEach(function(k){
-      elDisplay.style.removeProperty(k);
-    });
     elDisplay.innerHTML =
       '<div class="placeholder">' +
         '<span class="orb"><svg><use href="#i-target"/></svg></span>' +
@@ -414,49 +565,121 @@
     elDisplay.innerHTML = html;
   }
 
-  function renderFinal(picks, pad, round, animate){
-    if(animate === undefined) animate = true;
+  function chipsHtml(picks, pad, animate){
+    var html = '<div class="chips">';
+    for(var i = 0; i < picks.length; i++){
+      html += '<div class="chip' + (animate ? ' pop' : '') + '"' +
+        (animate ? ' style="animation-delay:' + (i * 35) + 'ms"' : '') + '>' +
+        padNum(picks[i], pad) + '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function totalInSession(){
+    var n = 0;
+    (cur ? cur.session : []).forEach(function(g){ n += g.picks.length; });
+    return n;
+  }
+
+  function renderResult(animate, keepScroll){
+    if(!cur) return;
+    var picks = cur.lastPicks || [];
+    if(!picks.length){ renderIdle(); return; }
+
+    var pad = cur.lastPad || 0;
+    var len = pad ? Math.max(pad, 1)
+                  : Math.max(String(picks[0]).length, String(picks[picks.length - 1]).length);
 
     elDisplay.classList.remove('result');
     if(animate) void elDisplay.offsetWidth;
     elDisplay.classList.add('result');
+    elMeta.style.display = 'flex';
 
-    var len = pad ? Math.max(pad, 1)
-                  : Math.max(String(picks[0]).length, String(picks[picks.length - 1]).length);
+    if(accOn && cur.session.length){
+      clearLayout();
+      var html = '<div class="rounds">';
+      for(var i = cur.session.length - 1; i >= 0; i--){
+        var g = cur.session[i];
+        var isLatest = i === cur.session.length - 1;
+        html += '<div class="round' + (isLatest ? ' latest' : '') + '">' +
+          '<div class="round-head"><b>第 ' + (g.round || (i + 1)) + ' 轮</b>' +
+          '<span>' + g.picks.length + ' 人</span>' +
+          (g.pool ? '<i>候选 ' + g.pool + ' 人</i>' : '') +
+          '</div>' + chipsHtml(sortedNum(g.picks), pad, animate && isLatest) + '</div>';
+      }
+      html += '</div>';
+      elDisplay.innerHTML = html;
+
+      elMetaCount.textContent = '累计 ' + totalInSession() + ' 人 · 本轮 ' + picks.length + ' 人';
+      elMetaRound.textContent = '第 ' + (cur.history.length || 1) + ' 次抽取';
+      elCopy.disabled = false;
+      return;
+    }
 
     if(picks.length === 1){
-      elDisplay.style.removeProperty('--cols');
+      clearLayout();
       var fs = bigNumberSize(len);
       elDisplay.innerHTML = '<div class="big-num' + (animate ? ' pop' : '') +
         '" style="font-size:' + fs.toFixed(1) + 'px">' + padNum(picks[0], pad) + '</div>';
     }else{
       applyChipLayout(picks.length, Math.max(len, 2));
-      var html = '<div class="chips">';
-      for(var i = 0; i < picks.length; i++){
-        html += '<div class="chip' + (animate ? ' pop' : '') + '"' +
-          (animate ? ' style="animation-delay:' + (i * 45) + 'ms"' : '') + '>' +
-          padNum(picks[i], pad) + '</div>';
-      }
-      html += '</div>';
-      elDisplay.innerHTML = html;
+      elDisplay.innerHTML = chipsHtml(sortedNum(picks), pad, animate);
     }
 
-    elMeta.style.display = 'flex';
     elMetaCount.textContent = '共 ' + picks.length + ' 人';
-    elMetaRound.textContent = '第 ' + round + ' 次抽取';
+    elMetaRound.textContent = '第 ' + (cur.history.length || 1) + ' 次抽取';
     elCopy.disabled = false;
   }
 
+  /* ================= 渲染：历史 ================= */
+  function dayKey(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  }
+
+  function dayLabel(ts){
+    var d = new Date(ts), now = new Date();
+    var one = 86400000;
+    var startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if(ts >= startOfToday) return '今天';
+    if(ts >= startOfToday - one) return '昨天';
+    var y = d.getFullYear() === now.getFullYear() ? '' : (d.getFullYear() + '年');
+    return y + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function dateText(ts){
+    var d = new Date(ts);
+    var p = function(v){ return v < 10 ? '0' + v : '' + v; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function pruneHistory(){
+    if(!cur) return false;
+    var cut = Date.now() - TTL;
+    var before = cur.history.length;
+    cur.history = cur.history.filter(function(it){ return it && isFinite(it.ts) && it.ts >= cut; });
+    return before !== cur.history.length;
+  }
+
   function renderHistory(){
+    if(!cur) return;
     pruneHistory();
-    elExport.disabled = !historyData.length;
-    if(!historyData.length){
+    elExport.disabled = !cur.history.length;
+    elHistClear.disabled = !cur.history.length;
+
+    if(!cur.history.length){
       elHistory.innerHTML = '<li class="empty">还没有抽取记录</li>';
       return;
     }
-    var html = '';
-    for(var i = 0; i < historyData.length; i++){
-      var item = historyData[i];
+
+    var html = '', lastKey = '';
+    for(var i = 0; i < cur.history.length; i++){
+      var item = cur.history[i];
+      var key = dayKey(item.ts);
+      if(key !== lastKey){
+        html += '<li class="h-date">' + dayLabel(item.ts) + '</li>';
+        lastKey = key;
+      }
       var full = item.ids.join('、');
       var txt = item.ids.length > 4
         ? item.ids.slice(0, 4).join('、') + ' 等 ' + item.ids.length + ' 人'
@@ -464,6 +687,7 @@
       html += '<li>'
         + '<button type="button" class="h-main" data-toggle="' + i + '">'
         + '<span class="h-ids">' + txt + '</span>'
+        + '<span class="h-pool">' + (item.pool ? '候选 ' + item.pool : '') + '</span>'
         + '<span class="h-time">' + item.time + '</span>'
         + '</button>'
         + '<div class="h-full" hidden><span>' + full + '</span>'
@@ -487,9 +711,193 @@
     flash._t = setTimeout(function(){ elFlash.classList.remove('show'); }, 1900);
   }
 
+  /* ================= 渲染：舞台按钮 / 抽取集 / 排除芯片 ================= */
+  function renderStageButtons(){
+    if(!cur) return;
+    var hasRound = cur.lastPicks.length > 0;
+    var backable = hasRound && cur.lastPicks.some(function(n){ return cur.removed.indexOf(n) >= 0; });
+    elStUndo.disabled = !cur.undo.length;
+    elStRedo.disabled = !cur.redo.length;
+    elStBack.disabled = !backable;
+    elUndo.disabled = !backable;
+    elCopy.disabled = !hasRound;
+    elAcc.setAttribute('aria-pressed', accOn ? 'true' : 'false');
+    var label = elAcc.querySelector('span');
+    if(label) label.textContent = accOn ? '累计中' : '累计';
+  }
+
+  function relTime(ts){
+    if(!ts) return '—';
+    var diff = Date.now() - ts;
+    if(diff < 60000) return '刚刚';
+    if(diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+    var d = new Date(ts), now = new Date();
+    var p = function(v){ return v < 10 ? '0' + v : '' + v; };
+    var hm = p(d.getHours()) + ':' + p(d.getMinutes());
+    if(dayKey(ts) === dayKey(now.getTime())) return '今天 ' + hm;
+    if(dayKey(ts) === dayKey(now.getTime() - 86400000)) return '昨天 ' + hm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function renderSetBar(){
+    if(!cur) return;
+    var html = '';
+    store.list.forEach(function(s){
+      html += '<option value="' + s.id + '"' + (s.id === cur.id ? ' selected' : '') + '>' +
+        escapeHtml(s.name) + (s.temp ? '（临时）' : '') + '</option>';
+    });
+    elSetSel.innerHTML = html;
+
+    var parts = [];
+    parts.push(cur.temp ? '临时集：关闭页面即清除' : '保留 7 天，超时自动清理');
+    parts.push('已抽走 ' + cur.removed.length + ' 人');
+    parts.push('历史 ' + cur.history.length + ' 条');
+    parts.push('上次使用 ' + relTime(cur.lastAt));
+    elSetInfo.textContent = parts.join(' · ');
+  }
+
+  function renderExChips(){
+    var st = getState();
+    var nums = [];
+    var parsed = parseExcluded(elExclude.value);
+    parsed.set.forEach(function(n){ nums.push(n); });
+    nums.sort(function(a, b){ return a - b; });
+
+    var pad = st.error ? 0 : st.pad;
+    var html = '';
+    var show = nums.slice(0, EX_CHIP_LIMIT);
+    for(var i = 0; i < show.length; i++){
+      html += '<button type="button" class="ex-chip" data-ex="' + show[i] + '" aria-label="移除排除项 ' + show[i] + '">' +
+        '<span>' + padNum(show[i], pad) + '</span><svg><use href="#i-x"/></svg></button>';
+    }
+    if(nums.length > EX_CHIP_LIMIT){
+      html += '<span class="ex-chip more">+ ' + (nums.length - EX_CHIP_LIMIT) + '</span>';
+    }
+    elExChips.innerHTML = html;
+  }
+
+  /* ================= 已抽走名单 ================= */
+  function inRangeList(){
+    var st = getState();
+    var arr = cur ? sortedNum(cur.removed) : [];
+    if(st.error) return { arr: arr, pad: 0 };
+    return {
+      arr: arr.filter(function(n){ return n >= st.a && n <= st.b; }),
+      pad: st.pad
+    };
+  }
+
+  function renderRemovedList(){
+    if(!cur) return;
+    var r = inRangeList();
+    elRestoreAll.disabled = r.arr.length === 0;
+
+    if(!r.arr.length){
+      elRemovedList.innerHTML = '<p class="rm-empty">还没有抽走的学号</p>';
+      return;
+    }
+    var html = '';
+    for(var i = 0; i < r.arr.length; i++){
+      html += '<button type="button" class="rm-chip" data-restore="' + r.arr[i] + '" aria-label="放回 '
+        + padNum(r.arr[i], r.pad) + '">'
+        + '<span>' + padNum(r.arr[i], r.pad) + '</span>'
+        + '<svg><use href="#i-reset"/></svg></button>';
+    }
+    elRemovedList.innerHTML = html;
+  }
+
+  function openModal(){
+    renderRemovedList();
+    elModal.hidden = false;
+    elModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal(){
+    elModal.hidden = true;
+    elModal.setAttribute('aria-hidden', 'true');
+    if(document.activeElement && elModal.contains(document.activeElement)){
+      try{ document.activeElement.blur(); }catch(e){}
+    }
+  }
+
+  function restoreIds(list, msg){
+    if(!list.length) return;
+    var hit = 0;
+    list.forEach(function(n){
+      var i = cur.removed.indexOf(n);
+      if(i >= 0){ cur.removed.splice(i, 1); hit++; }
+    });
+    if(!hit) return;
+    renderRemovedList();
+    refreshStats(false);
+    renderStageButtons();
+    renderSetBar();
+    saveNow();
+    flash(msg || ('已放回 ' + hit + ' 个学号'));
+    if(!cur.removed.length) closeModal();
+  }
+
+  /* ================= 撤销 / 重做 ================= */
+  function snap(){
+    return {
+      removed: cur.removed.slice(),
+      history: cur.history.slice(),
+      session: cur.session.map(function(g){
+        return { round: g.round, picks: g.picks.slice(), pool: g.pool };
+      }),
+      lastPicks: cur.lastPicks.slice(),
+      lastPad: cur.lastPad
+    };
+  }
+
+  function applySnap(s){
+    cur.removed = s.removed.slice();
+    cur.history = s.history.slice();
+    cur.session = s.session.map(function(g){
+      return { round: g.round, picks: g.picks.slice(), pool: g.pool };
+    });
+    cur.lastPicks = s.lastPicks.slice();
+    cur.lastPad = s.lastPad;
+    renderResult(false);
+    renderHistory();
+    refreshStats(false);
+    renderRemovedList();
+    renderStageButtons();
+    renderSetBar();
+    saveNow();
+  }
+
+  function pushUndo(){
+    cur.undo.push(snap());
+    if(cur.undo.length > MAX_UNDO) cur.undo.shift();
+    cur.redo.length = 0;
+  }
+
+  function undoLast(){
+    if(!cur.undo.length) return;
+    cur.redo.push(snap());
+    if(cur.redo.length > MAX_UNDO) cur.redo.shift();
+    applySnap(cur.undo.pop());
+    flash('已撤销上一轮');
+  }
+
+  function redoLast(){
+    if(!cur.redo.length) return;
+    cur.undo.push(snap());
+    if(cur.undo.length > MAX_UNDO) cur.undo.shift();
+    applySnap(cur.redo.pop());
+    flash('已重做');
+  }
+
   /* ================= 抽取 ================= */
   function draw(){
-    if(rolling) return;
+    if(rolling || !cur) return;
 
     var st = getState();
     if(st.error){ setHint(st.error, true); refreshStats(true); return; }
@@ -512,8 +920,10 @@
     }
 
     var picks = shuffle(st.pool).slice(0, n);
+    pushUndo();
+    cur.cfg.c = elCount.value;
 
-    if(picks.length > 1){
+    if(picks.length > 1 && !accOn){
       var len0 = st.pad ? Math.max(st.pad, 1)
         : Math.max(String(picks[0]).length, String(picks[picks.length - 1]).length);
       applyChipLayout(picks.length, Math.max(len0, 2));
@@ -548,193 +958,191 @@
       G.end();
 
       if(elUnique.checked){
-        for(var i = 0; i < picks.length; i++) removed.add(picks[i]);
+        picks.forEach(function(v){ if(cur.removed.indexOf(v) < 0) cur.removed.push(v); });
       }
 
-      lastPicks = picks.slice();
-      lastPad = st.pad;
+      cur.lastPicks = picks.slice();
+      cur.lastPad = st.pad;
 
-      var sorted = picks.slice().sort(function(x, y){ return x - y; });
+      var sorted = sortedNum(picks);
       var ids = sorted.map(function(v){ return padNum(v, st.pad); });
-      historyData.unshift({ ids: ids, time: nowTime(), ts: Date.now() });
-      if(historyData.length > 30) historyData.length = 30;
+      var round = cur.history.length + 1;
+      cur.history.unshift({ ids: ids, ts: Date.now(), time: nowTime(), pool: st.pool.length, round: round });
+      if(cur.history.length > MAX_HISTORY) cur.history.length = MAX_HISTORY;
+      cur.session.push({ round: round, picks: picks.slice(), pool: st.pool.length });
+      if(cur.session.length > MAX_HISTORY) cur.session.shift();
 
-      renderFinal(sorted, st.pad, historyData.length);
+      renderResult(true);
       renderHistory();
       refreshStats(false);
       renderRemovedList();
-      saveState();
+      renderStageButtons();
+      renderSetBar();
+      saveNow();
+
+      if(navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} }
     }
 
     requestAnimationFrame(frame);
   }
 
-  /* ================= 设置持久化 ================= */
-  var STORE_KEY = 'rollcall.v1';
-  var saveTimer = null;
-
-  function saveState(){
-    try{
-      localStorage.setItem(STORE_KEY, JSON.stringify({
-        s: elStart.value,
-        e: elEnd.value,
-        x: elExclude.value,
-        c: elCount.value,
-        u: elUnique.checked,
-        r: Array.from(removed),
-        h: historyData.slice(0, 30)
-      }));
-    }catch(e){}
+  /* ================= 配置变更 ================= */
+  function readUI(){
+    if(!cur) return;
+    cur.cfg.s = elStart.value;
+    cur.cfg.e = elEnd.value;
+    cur.cfg.x = elExclude.value;
+    cur.cfg.c = elCount.value;
+    cur.cfg.u = elUnique.checked;
+    cur.cfg.acc = accOn;
   }
 
-  function saveLater(){
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveState, 320);
-  }
-
-  function loadState(){
-    var raw = null;
-    try{ raw = localStorage.getItem(STORE_KEY); }catch(e){ return false; }
-    if(!raw) return false;
-    var d;
-    try{ d = JSON.parse(raw); }catch(e){ return false; }
-    if(!d || typeof d !== 'object') return false;
-
-    if(typeof d.s === 'string') elStart.value = d.s;
-    if(typeof d.e === 'string') elEnd.value = d.e;
-    if(typeof d.x === 'string') elExclude.value = d.x;
-    if(typeof d.c === 'string') elCount.value = d.c;
-    if(typeof d.u === 'boolean') elUnique.checked = d.u;
-
-    if(Array.isArray(d.r)){
-      removed.clear();
-      d.r.forEach(function(v){
-        var n = parseInt(v, 10);
-        if(isFinite(n)) removed.add(n);
-      });
-    }
-    if(Array.isArray(d.h)){
-      historyData.length = 0;
-      d.h.slice(0, 30).forEach(function(it){
-        if(it && Array.isArray(it.ids)){
-          historyData.push({ ids: it.ids, time: it.time || '', ts: isFinite(it.ts) ? it.ts : Date.now() });
-        }
-      });
-    }
-    if(pruneHistory()) saveState();
-    return true;
-  }
-
-  /* 过期记录每小时内的巡检（每分钟一次，开销极低） */
-  setInterval(function(){
-    if(pruneHistory()){ renderHistory(); saveState(); }
-  }, 60000);
-
-  /* ================= 已抽走名单 ================= */
-  function inRangeList(){
-    var st = getState();
-    var arr = Array.from(removed).sort(function(x, y){ return x - y; });
-    if(st.error) return { arr: arr, pad: 0 };
-    return {
-      arr: arr.filter(function(n){ return n >= st.a && n <= st.b; }),
-      pad: st.pad
-    };
-  }
-
-  function renderRemovedList(){
-    var r = inRangeList();
-    elUndo.disabled = !lastPicks.some(function(n){ return removed.has(n); });
-    elRestoreAll.disabled = r.arr.length === 0;
-
-    if(!r.arr.length){
-      elRemovedList.innerHTML = '<p class="rm-empty">还没有抽走的学号</p>';
-      return;
-    }
-    var html = '';
-    for(var i = 0; i < r.arr.length; i++){
-      html += '<button type="button" class="rm-chip" data-restore="' + r.arr[i] + '" aria-label="放回 '
-        + padNum(r.arr[i], r.pad) + '">'
-        + '<span>' + padNum(r.arr[i], r.pad) + '</span>'
-        + '<svg><use href="#i-reset"/></svg></button>';
-    }
-    elRemovedList.innerHTML = html;
-  }
-
-  function openModal(){
-    renderRemovedList();
-    elModal.hidden = false;
-    elModal.setAttribute('aria-hidden', 'false');
-  }
-
-  function closeModal(){
-    elModal.hidden = true;
-    elModal.setAttribute('aria-hidden', 'true');
-    if(document.activeElement && elModal.contains(document.activeElement)){
-      try{ document.activeElement.blur(); }catch(e){}
-    }
-  }
-
-  function restoreIds(list, msg){
-    if(!list.length) return;
-    var hit = 0;
-    list.forEach(function(n){ if(removed.delete(n)) hit++; });
-    if(!hit) return;
-    renderRemovedList();
-    refreshStats(false);
-    saveState();
-    flash(msg || ('已放回 ' + hit + ' 个学号'));
-    if(!removed.size) closeModal();
-  }
-
-  function undoLast(){
-    if(!lastPicks.length) return;
-    var back = lastPicks.slice();
-    var hit = 0;
-    back.forEach(function(n){ if(removed.delete(n)) hit++; });
-    if(!hit){ flash('上一轮未加入已抽走名单'); return; }
-    renderFinal(lastPicks.slice().sort(function(x, y){ return x - y; }), lastPad, historyData.length, false);
-    renderRemovedList();
-    refreshStats(false);
-    saveState();
-    flash('已撤销上一轮 ' + hit + ' 个学号');
-    if(!removed.size) closeModal();
-  }
-
-  function exportCSV(){
-    if(!historyData.length){ flash('还没有可导出的记录'); return; }
-    var rows = ['轮次,人数,学号,时间'];
-    for(var i = historyData.length - 1; i >= 0; i--){
-      var it = historyData[i];
-      rows.push([
-        historyData.length - i,
-        it.ids.length,
-        '"' + it.ids.join(' ') + '"',
-        it.time
-      ].join(','));
-    }
-    try{
-      var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = '随机学号抽取记录.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-      flash('已导出 CSV');
-    }catch(e){
-      flash('导出失败，请换浏览器重试');
-    }
-  }
-
-  /* ================= 交互 ================= */
   function onConfigChange(){
+    if(!cur) return;
     if(rolling) return;
+    readUI();
+    renderExChips();
     refreshStats(false);
     saveLater();
   }
 
+  /* 排除项芯片：从文本里精确摘掉一个学号，区间自动拆分 */
+  function removeExcludedNum(n){
+    var tokens = (elExclude.value || '').split(/[\s,，、;；\/]+/).filter(Boolean);
+    var out = [];
+    for(var i = 0; i < tokens.length; i++){
+      var t = tokens[i];
+      var m = t.match(/^(\d+)[\-~—–－](\d+)$/);
+      if(m){
+        var x = parseInt(m[1], 10), y = parseInt(m[2], 10);
+        if(y < x){ var tmp = x; x = y; y = tmp; }
+        if(n >= x && n <= y){
+          if(n > x) out.push(x === n - 1 ? String(x) : (x + '-' + (n - 1)));
+          if(n < y) out.push(n + 1 === y ? String(y) : ((n + 1) + '-' + y));
+        }else{
+          out.push(t);
+        }
+      }else if(/^\d+$/.test(t)){
+        if(parseInt(t, 10) !== n) out.push(t);
+      }else{
+        out.push(t);
+      }
+    }
+    elExclude.value = out.join(', ');
+    onConfigChange();
+  }
+
+  /* ================= 抽取集管理 ================= */
+  var setMode = null;
+
+  function openSetForm(mode){
+    setMode = mode;
+    elSetForm.hidden = false;
+    elSetName.value = mode === 'rename' ? cur.name : '';
+    elSetCreate.textContent = mode === 'rename' ? '保存' : '创建';
+    elSetCreateTemp.hidden = (mode === 'rename');
+    try{ elSetName.focus(); elSetName.select(); }catch(e){}
+  }
+
+  function closeSetForm(){
+    elSetForm.hidden = true;
+    setMode = null;
+  }
+
+  function createSet(temp){
+    var name = (elSetName.value || '').trim();
+    if(temp){
+      var exist = null;
+      store.list.forEach(function(s){ if(s.temp) exist = s; });
+      if(exist){
+        closeSetForm();
+        activate(exist.id);
+        flash('已切换到已有的临时抽取集');
+        return;
+      }
+    }
+    if(!name) name = temp ? '临时抽取集' : ('抽取集 ' + (store.list.length + 1));
+
+    var s = blankSet(name, temp);
+    store.list.push(s);
+    closeSetForm();
+    activate(s.id);
+    flash(temp ? '已创建临时抽取集' : ('已创建「' + name + '」'));
+  }
+
+  function deleteSet(){
+    if(!cur) return;
+    var name = cur.name;
+    var idx = -1;
+    for(var i = 0; i < store.list.length; i++) if(store.list[i].id === cur.id) idx = i;
+    if(idx < 0) return;
+    store.list.splice(idx, 1);
+
+    if(!store.list.length){
+      var d = blankSet('默认班级', false);
+      store.list.push(d);
+      cur = d;
+      store.active = d.id;
+      bindSet();
+    }else{
+      cur = null;
+      activate(store.list[Math.min(idx, store.list.length - 1)].id);
+    }
+    saveNow();
+    flash('已删除「' + name + '」');
+  }
+
+  /* 二次确认：按钮先变成“确认”，3.6 秒内再点才执行 */
+  function armConfirm(btn, confirmText, fn){
+    if(btn.dataset.armed === '1'){
+      btn.dataset.armed = '0';
+      clearTimeout(btn._timer);
+      btn.classList.remove('confirm');
+      if(btn._html != null) btn.innerHTML = btn._html;
+      fn();
+      return;
+    }
+    btn._html = btn.innerHTML;
+    btn.dataset.armed = '1';
+    btn.classList.add('confirm');
+    btn.innerHTML = '<span>' + confirmText + '</span>';
+    btn._timer = setTimeout(function(){
+      btn.dataset.armed = '0';
+      btn.classList.remove('confirm');
+      if(btn._html != null) btn.innerHTML = btn._html;
+    }, 3600);
+  }
+
+  function activate(id, silent){
+    readUI();
+    var s = getSet(id) || store.list[0];
+    if(!s) return;
+    cur = s;
+    store.active = s.id;
+    rolling = false;
+    bindSet();
+    if(!silent) saveNow();
+  }
+
+  function bindSet(){
+    elStart.value = cur.cfg.s;
+    elEnd.value = cur.cfg.e;
+    elExclude.value = cur.cfg.x;
+    elCount.value = cur.cfg.c;
+    elUnique.checked = !!cur.cfg.u;
+    accOn = !!cur.cfg.acc;
+
+    renderSetBar();
+    renderExChips();
+    refreshStats(true);
+    renderResult(false);
+    renderHistory();
+    renderRemovedList();
+    renderStageButtons();
+    setHint('');
+  }
+
+  /* ================= 交互 ================= */
   elStart.addEventListener('input', onConfigChange);
   elEnd.addEventListener('input', onConfigChange);
   elExclude.addEventListener('input', onConfigChange);
@@ -742,6 +1150,7 @@
 
   elCount.addEventListener('input', function(){
     this.value = this.value.replace(/[^\d]/g, '');
+    readUI();
     saveLater();
   });
 
@@ -749,44 +1158,71 @@
     var v = parseInt(elCount.value, 10);
     if(!isFinite(v) || v < 1) v = 1;
     elCount.value = Math.max(1, v - 1);
+    readUI(); saveLater();
   });
   $('plus').addEventListener('click', function(){
     var v = parseInt(elCount.value, 10);
     if(!isFinite(v) || v < 1) v = 0;
     elCount.value = Math.min(999, v + 1);
+    readUI(); saveLater();
   });
 
   elDraw.addEventListener('click', draw);
 
+  elAcc.addEventListener('click', function(){
+    accOn = !accOn;
+    readUI();
+    renderResult(false);
+    renderStageButtons();
+    saveNow();
+  });
+
+  elStUndo.addEventListener('click', undoLast);
+  elStRedo.addEventListener('click', redoLast);
+  elStBack.addEventListener('click', function(){
+    restoreIds(cur.lastPicks.slice(), '已放回本轮');
+  });
+
   elReset.addEventListener('click', function(){
-    if(rolling) return;
-    removed.clear();
-    historyData.length = 0;
-    lastPicks = [];
+    if(rolling || !cur) return;
+    pushUndo();
+    cur.session = [];
+    cur.lastPicks = [];
+    cur.lastPad = 0;
     elCount.value = '1';
+    readUI();
     renderIdle();
     renderHistory();
     refreshStats(false);
-    setHint('已重置候选池与历史记录');
     renderRemovedList();
-    saveState();
-    flash('已重置');
+    renderStageButtons();
+    renderSetBar();
+    saveNow();
+    setHint('已清空本轮展示，已抽走名单与历史仍保留');
+    flash('已重置本轮');
   });
 
   elCopy.addEventListener('click', function(){
-    if(!lastPicks.length) return;
-    var txt = lastPicks.slice().sort(function(x, y){ return x - y; })
-      .map(function(v){ return padNum(v, lastPad); }).join('、');
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){
-        flash('已复制：' + txt);
-      }).catch(function(){ fallbackCopy(txt); });
+    if(!cur || !cur.lastPicks.length) return;
+    var list = [];
+    if(accOn && cur.session.length){
+      cur.session.forEach(function(g){ g.picks.forEach(function(v){ list.push(v); }); });
     }else{
-      fallbackCopy(txt);
+      list = cur.lastPicks.slice();
     }
+    var txt = sortedNum(list).map(function(v){ return padNum(v, cur.lastPad); }).join('、');
+    copyText(txt);
   });
 
-  /* 已抽走名单弹层 */
+  /* 排除芯片点击移除 */
+  elExChips.addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('[data-ex]') : null;
+    if(!chip) return;
+    var n = parseInt(chip.getAttribute('data-ex'), 10);
+    if(isFinite(n)) removeExcludedNum(n);
+  });
+
+  /* 已抽走弹层 */
   elRemovedStat.addEventListener('click', openModal);
   elRemovedStat.addEventListener('keydown', function(e){
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openModal(); }
@@ -806,18 +1242,17 @@
     restoreIds(r.arr, r.arr.length ? ('已放回 ' + r.arr.length + ' 个学号') : '');
   });
 
-  /* 候选池抽空后的一键重置 */
   elRefill.addEventListener('click', function(){
     var r = inRangeList();
     restoreIds(r.arr, r.arr.length ? ('已放回 ' + r.arr.length + ' 个学号') : '');
   });
 
-  /* 历史记录：展开 / 单条复制 / 导出 */
+  /* 历史：展开 / 单条复制 / 清空 / 导出 */
   elHistory.addEventListener('click', function(e){
     var t = e.target.closest ? e.target.closest('[data-copy]') : null;
     if(t){
       var i = parseInt(t.getAttribute('data-copy'), 10);
-      var item = historyData[i];
+      var item = cur.history[i];
       if(item) copyText(item.ids.join('、'));
       return;
     }
@@ -827,7 +1262,49 @@
       if(box) box.hidden = !box.hidden;
     }
   });
+
+  elHistClear.addEventListener('click', function(){
+    if(!cur.history.length) return;
+    armConfirm(elHistClear, '确认清空', function(){
+      cur.history = [];
+      renderHistory();
+      renderSetBar();
+      saveNow();
+      flash('已清空历史记录');
+    });
+  });
+
   elExport.addEventListener('click', exportCSV);
+
+  function exportCSV(){
+    if(!cur.history.length){ flash('还没有可导出的记录'); return; }
+    var rows = ['日期,时间,轮次,人数,当时候选池,学号'];
+    for(var i = cur.history.length - 1; i >= 0; i--){
+      var it = cur.history[i];
+      rows.push([
+        dateText(it.ts),
+        it.time,
+        it.round || '',
+        it.ids.length,
+        it.pool || '',
+        '"' + it.ids.join(' ') + '"'
+      ].join(','));
+    }
+    try{
+      var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '随机学号抽取记录-' + (cur.name || '抽取集') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+      flash('已导出 CSV');
+    }catch(e){
+      flash('导出失败，请换浏览器重试');
+    }
+  }
 
   function copyText(txt){
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -851,6 +1328,51 @@
     document.body.removeChild(ta);
   }
 
+  /* ================= 抽取集交互 ================= */
+  elSetSel.addEventListener('change', function(){
+    activate(this.value);
+  });
+
+  elSetNew.addEventListener('click', function(){
+    if(setMode === 'new'){ closeSetForm(); return; }
+    openSetForm('new');
+  });
+
+  elSetRename.addEventListener('click', function(){
+    if(setMode === 'rename'){ closeSetForm(); return; }
+    openSetForm('rename');
+  });
+
+  elSetDel.addEventListener('click', function(){
+    if(!cur) return;
+    armConfirm(elSetDel, '确认删除', deleteSet);
+  });
+
+  elSetCreate.addEventListener('click', function(){
+    var name = (elSetName.value || '').trim();
+    if(setMode === 'rename'){
+      if(name) cur.name = name;
+      closeSetForm();
+      renderSetBar();
+      saveNow();
+      flash('已重命名为「' + cur.name + '」');
+      return;
+    }
+    createSet(false);
+  });
+
+  elSetCreateTemp.addEventListener('click', function(){ createSet(true); });
+  elSetCancel.addEventListener('click', closeSetForm);
+  elSetName.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      elSetCreate.click();
+    }else if(e.key === 'Escape'){
+      e.preventDefault();
+      closeSetForm();
+    }
+  });
+
   /* 指针方位角 → 光环配色随视角转动 */
   var finePointer = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
   Array.prototype.forEach.call(document.querySelectorAll('.glass'), function(card){
@@ -871,7 +1393,6 @@
         card.style.setProperty('--ring-look', '0deg');
       });
     }
-    /* 触摸：按下扫一次镜面光带 */
     card.addEventListener('pointerdown', function(){
       if(finePointer) return;
       card.classList.remove('sweep');
@@ -886,9 +1407,8 @@
   window.addEventListener('resize', function(){
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
-      if(rolling || !lastPicks.length) return;
-      var sorted = lastPicks.slice().sort(function(x, y){ return x - y; });
-      renderFinal(sorted, lastPad, historyData.length, false);
+      if(rolling || !cur || !cur.lastPicks.length) return;
+      renderResult(false);
     }, 140);
   });
 
@@ -900,19 +1420,30 @@
 
   /* 空格抽取：焦点不在输入框或按钮上时生效 */
   document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape' && !elModal.hidden){ closeModal(); return; }
+    if(e.key === 'Escape'){
+      if(!elModal.hidden){ closeModal(); return; }
+      if(!elSetForm.hidden){ closeSetForm(); return; }
+      return;
+    }
     if(e.key !== ' ' && e.code !== 'Space') return;
     var t = e.target;
-    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.isContentEditable)) return;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'BUTTON' || t.isContentEditable)) return;
     e.preventDefault();
     draw();
   });
 
+  /* 过期记录巡检（每分钟，顺带刷新“上次使用”） */
+  setInterval(function(){
+    if(!cur) return;
+    var changed = pruneHistory();
+    var gone = pruneSets();
+    if(getSet(store.active) === null && store.list.length) activate(store.list[0].id, true);
+    if(changed){ renderHistory(); saveNow(); }
+    if(gone) renderSetBar();
+  }, 60000);
+
   /* ================= 初始化 ================= */
-  loadState();
-  pruneHistory();
-  refreshStats(false);
-  renderIdle();
-  renderHistory();
-  renderRemovedList();
+  loadAll();
+  activate(store.active, true);
+  saveNow();
 })();
