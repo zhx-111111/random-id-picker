@@ -127,19 +127,32 @@
     return before !== store.list.length;
   }
 
+  /* 临时抽取集常驻：不存在就新建一套（默认落在它上面） */
+  function ensureTemp(){
+    var t = null;
+    store.list.forEach(function(s){ if(s.temp) t = s; });
+    if(!t){
+      t = blankSet('临时抽取集', true);
+      store.list.push(t);
+    }
+    return t;
+  }
+
   function loadAll(){
     var d = null;
     try{ d = JSON.parse(localStorage.getItem(SETS_KEY) || 'null'); }catch(e){}
 
-    if(d && d.v === 2 && Array.isArray(d.list) && d.list.length){
+    if(d && d.v === 2 && Array.isArray(d.list)){
       store = { v: 2, active: d.active || '', list: d.list.map(normalizeSet) };
     }else{
-      store = { v: 2, active: 'main', list: [] };
-      var s = blankSet('默认班级', false);
-      s.id = 'main';
+      store = { v: 2, active: '', list: [] };
       var raw = null;
       try{ raw = localStorage.getItem(LEGACY_KEY); }catch(e){}
       if(raw){
+        var s = blankSet('默认班级', false);
+        s.id = 'main';
+        store.active = 'main';
+        store.list.push(s);
         try{
           var o = JSON.parse(raw);
           if(o && typeof o === 'object'){
@@ -153,7 +166,6 @@
           }
         }catch(e){}
       }
-      store.list.push(s);
     }
 
     var t = null;
@@ -162,12 +174,9 @@
 
     pruneSets();
 
-    if(!store.list.length){
-      var d2 = blankSet('默认班级', false);
-      store.list.push(d2);
-      store.active = d2.id;
-    }
-    if(!getSet(store.active)) store.active = store.list[0].id;
+    /* 默认落在临时抽取集：临时集常驻候选项，打开页面即选中 */
+    var temp = ensureTemp();
+    store.active = temp.id;
   }
 
   function saveNow(){
@@ -740,17 +749,19 @@
   }
 
   function escapeHtml(s){
-    return String(s).replace(/[&<>"]/g, function(c){
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    return String(s).replace(/[&<>\"]/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c];
     });
   }
 
   function renderSetBar(){
     if(!cur) return;
     var html = '';
-    store.list.forEach(function(s){
+    var ordered = store.list.filter(function(s){ return !!s.temp; })
+      .concat(store.list.filter(function(s){ return !s.temp; }));
+    ordered.forEach(function(s){
       html += '<option value="' + s.id + '"' + (s.id === cur.id ? ' selected' : '') + '>' +
-        escapeHtml(s.name) + (s.temp ? '（临时）' : '') + '</option>';
+        escapeHtml(s.name) + (s.temp && s.name.indexOf('临时') < 0 ? '（临时）' : '') + '</option>';
     });
     elSetSel.innerHTML = html;
 
@@ -1079,8 +1090,7 @@
     store.list.splice(idx, 1);
 
     if(!store.list.length){
-      var d = blankSet('默认班级', false);
-      store.list.push(d);
+      var d = ensureTemp();
       cur = d;
       store.active = d.id;
       bindSet();
