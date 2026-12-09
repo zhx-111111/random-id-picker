@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
-<meta name="description" content="课堂随机学号抽取器：设定学号区间与排除名单，单个或批量抽取，每个人概率完全相同。">
+<meta name="description" content="课堂随机学号抽取器：多套抽取集、区间与排除名单、单个或批量抽取，每个人概率完全相同。">
 <title>随机学号抽取器</title>
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css"></noscript>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sets.css">
 </head>
 <body>
 
@@ -53,6 +54,14 @@
     <path d="M4.8 10.4A7.4 7.4 0 1 1 6.6 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M4.4 5.6v4.6h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24">
+    <path d="M4.8 10.4A7.4 7.4 0 1 1 6.6 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M4.4 5.6v4.6h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24">
+    <path d="M19.2 10.4A7.4 7.4 0 1 0 17.4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M19.6 5.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="i-clock" viewBox="0 0 24 24">
     <circle cx="12" cy="12" r="7.8" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <path d="M12 7.6V12l3.2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -70,6 +79,17 @@
     <path d="M4 12.4l8 4.2 8-4.2M4 16.6l8 4.2 8-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" opacity=".65"/>
   </symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24">
+    <path d="M4 8.4A2.4 2.4 0 0 1 6.4 6h3l1.8 2h6.4A2.4 2.4 0 0 1 20 10.4v6.2A2.4 2.4 0 0 1 17.6 19H6.4A2.4 2.4 0 0 1 4 16.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24">
+    <path d="M15.4 5.6l3 3M5 19l1-3.6 9.2-9.2a1.7 1.7 0 0 1 2.4 0l1.2 1.2a1.7 1.7 0 0 1 0 2.4L9.6 18.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M5.4 7.6h13.2M9.2 7.6V5.8h5.6v1.8M7.2 7.6l.8 10a1.6 1.6 0 0 0 1.6 1.4h4.8a1.6 1.6 0 0 0 1.6-1.4l.8-10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
 </svg>
 
 <div class="bg-vignette"></div>
@@ -99,6 +119,36 @@
       <div class="inner">
         <h2><svg><use href="#i-sliders"/></svg><span>抽取设置</span></h2>
 
+        <div class="setbar">
+          <div class="set-row">
+            <div class="set-pick">
+              <svg><use href="#i-folder"/></svg>
+              <select id="setSel" aria-label="选择抽取集"></select>
+              <svg class="caret"><use href="#i-caret"/></svg>
+            </div>
+            <button id="setNewBtn" class="mini" type="button" aria-label="新建抽取集" title="新建抽取集">
+              <svg><use href="#i-plus"/></svg>
+            </button>
+            <button id="setRenameBtn" class="mini" type="button" aria-label="重命名当前抽取集" title="重命名">
+              <svg><use href="#i-edit"/></svg>
+            </button>
+            <button id="setDelBtn" class="mini" type="button" aria-label="删除当前抽取集" title="删除">
+              <svg><use href="#i-trash"/></svg>
+            </button>
+          </div>
+
+          <div id="setForm" class="set-form" hidden>
+            <input id="setNameInput" type="text" maxlength="24" placeholder="集名，如 语文课 / 数学课">
+            <button id="setCreateBtn" class="mini" type="button">创建</button>
+            <button id="setCreateTempBtn" class="mini" type="button">临时</button>
+            <button id="setFormCancel" class="mini" type="button" aria-label="取消">
+              <svg><use href="#i-x"/></svg>
+            </button>
+          </div>
+
+          <p class="set-info" id="setInfo"></p>
+        </div>
+
         <div class="field-row">
           <label class="field">
             <span class="lbl">起始学号</span>
@@ -111,10 +161,11 @@
           </label>
         </div>
 
-        <label class="field">
+        <div class="field">
           <span class="lbl">排除学号 <em>逗号 / 空格 / 换行分隔，支持 3-6 区间</em></span>
           <textarea id="exclude" rows="3" placeholder="例如：7, 15-18"></textarea>
-        </label>
+          <div class="ex-chips" id="exChips"></div>
+        </div>
 
         <div class="field-row count-row">
           <label class="field">
@@ -146,7 +197,7 @@
             <svg><use href="#i-dice"/></svg><span>开始抽取</span>
           </button>
           <button id="resetBtn" class="btn ghost" type="button">
-            <svg><use href="#i-reset"/></svg><span>重置</span>
+            <svg><use href="#i-reset"/></svg><span>重置本轮</span>
           </button>
         </div>
         <p id="hint" class="hint">
@@ -166,9 +217,14 @@
       <div class="inner">
         <div class="stage-head">
           <span class="t"><svg><use href="#i-layers"/></svg><span>抽取结果</span></span>
-          <button id="copyBtn" class="mini" type="button" disabled>
-            <svg><use href="#i-copy"/></svg><span>复制结果</span>
-          </button>
+          <div class="stage-tools">
+            <button id="accBtn" class="mini" type="button" aria-pressed="false" aria-label="累计展示" title="连续抽取时累加展示">
+              <svg><use href="#i-layers"/></svg><span>累计</span>
+            </button>
+            <button id="copyBtn" class="mini" type="button" aria-label="复制结果" disabled>
+              <svg><use href="#i-copy"/></svg><span>复制结果</span>
+            </button>
+          </div>
         </div>
 
         <div id="display" class="screen">
@@ -181,9 +237,22 @@
           <span id="metaCount">—</span><i></i><span id="metaRound">—</span>
         </div>
 
+        <div class="stage-actions">
+          <button id="stUndo" class="mini" type="button" disabled>
+            <svg><use href="#i-undo"/></svg><span>撤销本轮</span>
+          </button>
+          <button id="stRedo" class="mini" type="button" disabled>
+            <svg><use href="#i-redo"/></svg><span>重做</span>
+          </button>
+          <button id="stBack" class="mini" type="button" disabled>
+            <svg><use href="#i-reset"/></svg><span>放回本轮</span>
+          </button>
+        </div>
+
         <div class="history">
           <h3>
             <svg><use href="#i-clock"/></svg><span>历史记录</span>
+            <button id="histClear" class="mini mini-xs" type="button">清空</button>
             <button id="exportBtn" class="mini mini-xs" type="button">导出</button>
           </h3>
           <ul id="historyList">
