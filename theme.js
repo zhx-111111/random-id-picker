@@ -8,7 +8,7 @@
 
   var KEY = 'rollcall.theme';
   var TONE = { deep:'dark', dusk:'dark', dawn:'light', mint:'light' };
-  var META = { deep:'#04060b', dusk:'#0a0509', dawn:'#d6e2f3', mint:'#d4e7dd' };
+  var META = { deep:'#04060b', dusk:'#0a0604', dawn:'#d6e2f3', mint:'#c2ddce' };
 
   var galaxy = document.getElementById('galaxy');
 
