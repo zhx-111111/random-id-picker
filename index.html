@@ -1,15 +1,29 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="deep" data-tone="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#04060b">
 <meta name="description" content="课堂随机学号抽取器：多套抽取集、区间与排除名单、单个或批量抽取，每个人概率完全相同。">
 <title>随机学号抽取器</title>
+<script>
+  /* 先于首帧应用上次选择的背景，避免闪白 */
+  (function(){
+    var tone = { deep:'dark', dusk:'dark', dawn:'light', mint:'light' };
+    var t = 'deep';
+    try{ t = localStorage.getItem('rollcall.theme') || 'deep'; }catch(e){}
+    if(!tone[t]) t = 'deep';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', t);
+    root.setAttribute('data-tone', tone[t]);
+  })();
+</script>
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css"></noscript>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="sets.css">
+<link rel="stylesheet" href="themes.css">
 </head>
 <body>
 
@@ -90,6 +104,20 @@
     <path d="M5.4 7.6h13.2M9.2 7.6V5.8h5.6v1.8M7.2 7.6l.8 10a1.6 1.6 0 0 0 1.6 1.4h4.8a1.6 1.6 0 0 0 1.6-1.4l.8-10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24">
+    <path d="M19.4 14.6A7.8 7.8 0 0 1 9.4 4.6a7.8 7.8 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.9 5.9l1.5 1.5M16.6 16.6l1.5 1.5M18.1 5.9l-1.5 1.5M7.4 16.6l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24">
+    <path d="M19.6 4.6c1 6.6-3.4 12.4-9.6 12.4-3 0-5-1.9-5-4.6 0-5.4 6.6-8.6 14.6-7.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M5.4 19.4c1.6-4.6 4.4-7.4 8.4-9.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24">
+    <path d="M12 3.4c2.9 3.1 5.6 5.6 5.6 9.1a5.6 5.6 0 0 1-11.2 0c0-1.7.8-3.1 1.9-4.4.5 1.1 1.2 1.8 2.1 2.1.2-2.5.6-4.7 1.6-6.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+  </symbol>
 </svg>
 
 <div class="bg-vignette"></div>
@@ -99,9 +127,25 @@
 
 <div class="wrap">
   <header class="hero">
-    <div class="badge">
-      <svg><use href="#i-sparkle"/></svg>
-      <span>随机学号抽取</span>
+    <div class="hero-top">
+      <div class="badge">
+        <svg><use href="#i-sparkle"/></svg>
+        <span>随机学号抽取</span>
+      </div>
+      <div class="themebar" role="group" aria-label="切换背景主题">
+        <button class="tb" type="button" data-theme-btn="deep" aria-pressed="true" aria-label="深空背景" title="深空">
+          <svg><use href="#i-moon"/></svg>
+        </button>
+        <button class="tb" type="button" data-theme-btn="dawn" aria-pressed="false" aria-label="晨光浅色背景" title="晨光">
+          <svg><use href="#i-sun"/></svg>
+        </button>
+        <button class="tb" type="button" data-theme-btn="mint" aria-pressed="false" aria-label="薄荷浅色背景" title="薄荷">
+          <svg><use href="#i-leaf"/></svg>
+        </button>
+        <button class="tb" type="button" data-theme-btn="dusk" aria-pressed="false" aria-label="暮霞背景" title="暮霞">
+          <svg><use href="#i-flame"/></svg>
+        </button>
+      </div>
     </div>
     <h1>随机学号抽取器</h1>
     <p>设定学号区间与排除名单，单个或批量抽取，每个人概率完全相同。</p>
@@ -283,5 +327,6 @@
 <div id="flash" class="flash"><svg><use href="#i-check"/></svg><span id="flashText">已复制</span></div>
 
 <script src="app.js" defer></script>
+<script src="theme.js" defer></script>
 </body>
 </html>
