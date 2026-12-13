@@ -558,7 +558,7 @@ html.presenting .wrap{display:none}
 
 .present-top{
   position:absolute;top:0;left:0;right:0;
-  display:flex;align-items:center;justify-content:space-between;
+  display:flex;align-items:center;justify-content:flex-end;
   padding:clamp(12px,2.4vh,26px) clamp(16px,3vw,40px);
 }
 .present-exit{
