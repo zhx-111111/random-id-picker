@@ -495,6 +495,18 @@ html[data-tone='light'] .toggle-glass .toggle span:last-child {
   opacity: 0.65;
 }
 
+/* ---- 顶部徽标：固定悬浮在最上层，投影模式也保持可见 ---- */
+.badge-float {
+  position: fixed;
+  top: clamp(12px, 2vh, 20px);
+  left: clamp(14px, 2.4vw, 24px);
+  z-index: 95;
+}
+.hero-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ---- 顶部徽标 ---- */
 .badge {
   height: 32px;
@@ -548,10 +560,6 @@ html.presenting .wrap{display:none}
   position:absolute;top:0;left:0;right:0;
   display:flex;align-items:center;justify-content:space-between;
   padding:clamp(12px,2.4vh,26px) clamp(16px,3vw,40px);
-}
-.present-set{
-  font-size:clamp(13px,1.6vw,18px);font-weight:600;color:var(--muted);
-  letter-spacing:.04em;
 }
 .present-exit{
   display:inline-flex;align-items:center;gap:8px;

@@ -555,9 +555,12 @@ export default function App() {
     accOn && cur.session.length
       ? '累计 ' + cur.session.reduce((n, g) => n + g.picks.length, 0) + ' 人 · 本轮 ' + picks.length + ' 人'
       : '共 ' + picks.length + ' 人'
-  const presentMeta = showResult
-    ? metaCount + ' · 第 ' + (cur.history.length || 1) + ' 次抽取'
-    : '按「下一轮」或空格开始抽取'
+  const presentMeta =
+    cur.name +
+    ' · ' +
+    (showResult
+      ? metaCount + ' · 第 ' + (cur.history.length || 1) + ' 次抽取'
+      : '按「下一轮」或空格开始抽取')
 
   return (
     <>
@@ -572,13 +575,14 @@ export default function App() {
       </div>
       <canvas id="galaxy" ref={canvasRef} />
 
+      <GlassCard className="badge badge-float" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
+        <Icon name="logo" />
+        <span>随机学号抽取</span>
+      </GlassCard>
+
       <div className="wrap">
         <header className="hero">
           <div className="hero-top">
-            <GlassCard className="badge" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-              <Icon name="logo" />
-              <span>随机学号抽取</span>
-            </GlassCard>
             <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="切换背景主题">
               {THEME_ITEMS.map((t) => (
                 <GlassButton
@@ -683,7 +687,6 @@ export default function App() {
 
       {present ? (
         <PresentOverlay
-          setName={cur.name}
           picks={picks}
           pad={cur.lastPad || 0}
           accOn={accOn}

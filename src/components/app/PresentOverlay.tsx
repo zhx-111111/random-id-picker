@@ -6,7 +6,6 @@ import { ResultScreen } from './ResultScreen'
 import { useScreenLayout } from './useScreenLayout'
 
 export type PresentOverlayProps = {
-  setName: string
   picks: number[]
   pad: number
   accOn: boolean
@@ -33,7 +32,6 @@ export function PresentOverlay(p: PresentOverlayProps) {
   return (
     <div className="present-stage" role="dialog" aria-label="全屏投影">
       <div className="present-top">
-        <span className="present-set">{p.setName}</span>
         <button type="button" className="present-exit" onClick={p.onExit} title="退出投影（Esc）">
           退出投影 <kbd>Esc</kbd>
         </button>
