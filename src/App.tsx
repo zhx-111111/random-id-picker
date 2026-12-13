@@ -576,7 +576,7 @@ export default function App() {
         <header className="hero">
           <div className="hero-top">
             <GlassCard className="badge" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-              <Icon name="sparkle" />
+              <Icon name="logo" />
               <span>随机学号抽取</span>
             </GlassCard>
             <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="切换背景主题">

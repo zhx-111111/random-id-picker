@@ -12,6 +12,9 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
     <feDisplacementMap in="SourceGraphic" in2="n" scale="46" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 
+  <symbol id="i-logo" viewBox="0 0 256 256">
+    <path fill="currentColor" d="M145.7 89.9 L156.6 20.7 A100 100 0 0 1 218.7 56.6 L164.3 100.6 A30 30 0 0 0 145.7 89.9 Z M156 121.2 L221.4 96.2 A100 100 0 0 1 221.4 167.8 L156 142.8 A30 30 0 0 0 156 121.2 Z M151.3 150.9 L205.7 194.9 A100 100 0 0 1 143.6 230.8 L132.7 161.6 A30 30 0 0 0 151.3 150.9 Z M123.3 161.6 L112.4 230.8 A100 100 0 0 1 50.3 194.9 L104.7 150.9 A30 30 0 0 0 123.3 161.6 Z M100 142.8 L34.7 167.8 A100 100 0 0 1 34.7 96.2 L100 121.2 A30 30 0 0 0 100 142.8 Z M104.7 113.1 L50.3 69.1 A100 100 0 0 1 112.4 33.2 L123.3 102.4 A30 30 0 0 0 104.7 113.1 Z"/>
+  </symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24">
     <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
     <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>

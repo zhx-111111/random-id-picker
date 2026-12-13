@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>随机学号抽取器</title>
   <defs>
     <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#7d9bff"/>
@@ -14,20 +15,12 @@
       <stop offset="0" stop-color="#bfe2ff" stop-opacity="0.55"/>
       <stop offset="1" stop-color="#bfe2ff" stop-opacity="0"/>
     </radialGradient>
-    <filter id="dot" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0b1350" flood-opacity="0.45"/>
-    </filter>
   </defs>
-
   <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#face)"/>
   <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#caustic)"/>
   <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#sheen)"/>
   <rect x="26" y="26" width="460" height="460" rx="107" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3"/>
-
-  <g filter="url(#dot)" fill="#ffffff">
-    <rect x="140" y="126" width="86" height="86" rx="30"/>
-    <rect x="286" y="126" width="86" height="86" rx="30"/>
-    <rect x="140" y="272" width="86" height="86" rx="30"/>
-    <rect x="286" y="272" width="86" height="86" rx="30"/>
+  <g transform="translate(256,252) scale(1.55) translate(-128.05,-125.75)" fill="#ffffff">
+    <path d="M145.7 89.9 L156.6 20.7 A100 100 0 0 1 218.7 56.6 L164.3 100.6 A30 30 0 0 0 145.7 89.9 Z M156 121.2 L221.4 96.2 A100 100 0 0 1 221.4 167.8 L156 142.8 A30 30 0 0 0 156 121.2 Z M151.3 150.9 L205.7 194.9 A100 100 0 0 1 143.6 230.8 L132.7 161.6 A30 30 0 0 0 151.3 150.9 Z M123.3 161.6 L112.4 230.8 A100 100 0 0 1 50.3 194.9 L104.7 150.9 A30 30 0 0 0 123.3 161.6 Z M100 142.8 L34.7 167.8 A100 100 0 0 1 34.7 96.2 L100 121.2 A30 30 0 0 0 100 142.8 Z M104.7 113.1 L50.3 69.1 A100 100 0 0 1 112.4 33.2 L123.3 102.4 A30 30 0 0 0 104.7 113.1 Z"/>
   </g>
 </svg>
