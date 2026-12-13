@@ -1,5 +1,5 @@
 /* 随机学号抽取器 · 离线缓存（单文件构建，缓存入口页 + 图标即可） */
-const CACHE = 'rollcall-v1';
+const CACHE = 'rollcall-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
