@@ -1,4 +1,6 @@
-/* App 内部共享的小组件（从 App.tsx 拆出） */
+/* App 内部共享的小组件（从 App.tsx 拆出）
+   MiniBtn 建立在套件 GlassButton 上：肿胀、折射、回弹动效全由套件负责，
+   这里只定尺寸与确认态配色 */
 import type React from 'react'
 
 import { GlassButton } from '../liquid-glass/glass-button'
@@ -38,10 +40,9 @@ export function MiniBtn({ icon, children, onClick, disabled, title, label, squar
       icon={icon ? <Icon name={icon} /> : undefined}
       className={'gb ' + (className || '')}
       style={{
-        height: 34,
-        borderRadius: 11,
-        padding: square ? 0 : '0 10px',
-        width: square ? 34 : undefined,
+        height: 32,
+        padding: square ? 0 : '0 12px',
+        width: square ? 32 : undefined,
         fontSize: 11.5,
         fontWeight: 500,
         letterSpacing: '.02em',

@@ -1,4 +1,6 @@
-/* 结果区纯渲染：滚动中 / 占位 / 累计轮次 / 单号大字 / 多号芯片 */
+/* 结果区纯渲染：滚动中 / 占位 / 累计轮次 / 单号大字 / 多号玻璃徽章
+   定稿芯片用套件 GlassBadge：文字流过玻璃、边缘折弯每个字 */
+import { GlassBadge } from '../liquid-glass/glass-badge'
 import * as L from '../../legacy/logic'
 import { Icon } from './ui'
 
@@ -53,11 +55,17 @@ export function ResultScreen({ rolling, rollText, picks, pad, accOn, session, dr
                   {g.pool ? <i>候选 {g.pool} 人</i> : null}
                 </div>
                 <div className="chips">
-                  {L.sortedNum(g.picks).map((v, k) => (
-                    <div className={'chip' + (isLatest ? ' pop' : '')} key={k} style={{ animationDelay: k * 35 + 'ms' }}>
-                      {L.padNum(v, pad)}
-                    </div>
-                  ))}
+                  {L.sortedNum(g.picks).map((v, k) =>
+                    isLatest ? (
+                      <GlassBadge key={k} tint={0.3} speed={0.5} className="chip-glass">
+                        {L.padNum(v, pad)}
+                      </GlassBadge>
+                    ) : (
+                      <div className="chip" key={k}>
+                        {L.padNum(v, pad)}
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
             )
@@ -77,9 +85,11 @@ export function ResultScreen({ rolling, rollText, picks, pad, accOn, session, dr
   return (
     <div className="chips" key={drawSeq}>
       {L.sortedNum(picks).map((v, i) => (
-        <div className="chip pop" key={i} style={{ animationDelay: i * 35 + 'ms' }}>
-          {L.padNum(v, pad)}
-        </div>
+        <span className="chip-pop" key={i} style={{ animationDelay: i * 35 + 'ms' }}>
+          <GlassBadge tint={0.3} speed={0.5} className="chip-glass">
+            {L.padNum(v, pad)}
+          </GlassBadge>
+        </span>
       ))}
     </div>
   )

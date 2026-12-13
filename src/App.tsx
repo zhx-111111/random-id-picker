@@ -10,8 +10,9 @@ import { BADGE_GLASS, detectFlags, readTheme, THEME_ITEMS, type Hint, type Scrat
 import { Icon } from './components/app/ui'
 import { useDraw } from './components/app/useDraw'
 import { usePointerFx } from './components/app/usePointerFx'
-import { GlassButton } from './components/liquid-glass/glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
+import { GlassTabs } from './components/liquid-glass/glass-tabs'
+import { GlassToaster, toast } from './components/liquid-glass/glass-toast'
 import { Sprite } from './components/Sprite'
 import { createGalaxy, type Galaxy } from './legacy/galaxy'
 import * as L from './legacy/logic'
@@ -25,17 +26,13 @@ export default function App() {
   const [formMode, setFormMode] = useState<'new' | 'rename' | null>(null)
   const [formName, setFormName] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
-  const [flashState, setFlashState] = useState<{ msg: string; n: number } | null>(null)
   const [armed, setArmed] = useState<string | null>(null)
   const [present, setPresent] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const galaxyRef = useRef<Galaxy | null>(null)
-  const nameInputRef = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const flashTimer = useRef<number | undefined>(undefined)
   const armTimer = useRef<number | undefined>(undefined)
-
   /* 手写区：写过的有效数字全部累积生效（左半排除 / 右半指定，按写入顺序排队） */
   const scratchRef = useRef<ScratchEntry[]>([])
   const scratchSeq = useRef(0)
@@ -200,20 +197,18 @@ export default function App() {
     }
   }, [])
 
-  /* ===== flash / 二次确认的定时器：卸载时清掉 ===== */
+  /* ===== 二次确认的定时器：卸载时清掉 ===== */
   useEffect(
     () => () => {
-      window.clearTimeout(flashTimer.current)
       window.clearTimeout(armTimer.current)
     },
     [],
   )
 
   /* ===== 操作 ===== */
+  /* 轻量确认走套件 toast：玻璃通知条从顶角滑入，页面朝它微微倾斜 */
   const flash = useCallback((msg: string) => {
-    window.clearTimeout(flashTimer.current)
-    setFlashState((prev) => ({ msg, n: (prev?.n || 0) + 1 }))
-    flashTimer.current = window.setTimeout(() => setFlashState(null), 1900)
+    toast({ title: msg, duration: 1900 })
   }, [])
 
   const patchCur = useCallback(
@@ -349,6 +344,26 @@ export default function App() {
     restoreIds(r.arr, r.arr.length ? '已放回 ' + r.arr.length + ' 个学号' : '')
   }
 
+  /* 设置区的持续提示走套件 toast：错误常驻直到状态改变，带「重置候选池」动作。
+     refillPool 每渲染重建，经 ref 中转保持 toast 依赖稳定 */
+  const refillPoolRef = useRef<() => void>(null)
+  useEffect(() => {
+    refillPoolRef.current = refillPool
+  })
+  useEffect(() => {
+    if (!hint.msg) return
+    toast({
+      id: 'pool-hint',
+      title: hint.err ? '需要处理' : '提示',
+      description: hint.msg,
+      type: hint.err ? 'error' : 'default',
+      duration: hint.refill ? Infinity : 4200,
+      action: hint.refill
+        ? { label: '重置候选池', onAction: () => refillPoolRef.current?.() }
+        : undefined,
+    })
+  }, [hint.msg, hint.err, hint.refill])
+
   const resetRound = () => {
     if (rolling) return
     patchCur((s) => {
@@ -463,14 +478,6 @@ export default function App() {
   const openSetForm = (mode: 'new' | 'rename') => {
     setFormMode(mode)
     setFormName(mode === 'rename' ? cur.name : '')
-    setTimeout(() => {
-      try {
-        nameInputRef.current?.focus()
-        nameInputRef.current?.select()
-      } catch {
-        /* ignore */
-      }
-    }, 0)
   }
 
   const createSet = (temp: boolean) => {
@@ -619,28 +626,18 @@ export default function App() {
       <div className="wrap">
         <header className="hero">
           <div className="hero-top">
-            <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="切换背景主题">
-              {THEME_ITEMS.map((t) => (
-                <GlassButton
-                  key={t.name}
-                  size="sm"
-                  material={theme === t.name ? 'tinted' : 'clear'}
-                  tint={0.2}
-                  aria-pressed={theme === t.name}
-                  aria-label={t.label}
-                  title={t.title}
-                  onClick={() => setTheme(t.name)}
-                  icon={<Icon name={t.icon} />}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    padding: 0,
-                    borderRadius: 11,
-                    ...(theme === t.name ? { background: '#0a84ff', color: '#fff' } : null),
-                  }}
-                />
-              ))}
-            </div>
+            <GlassTabs
+              size="sm"
+              aria-label="切换背景主题"
+              className="theme-tabs"
+              options={THEME_ITEMS.map((t) => ({
+                value: t.name,
+                label: t.title,
+                icon: <Icon name={t.icon} />,
+              }))}
+              value={theme}
+              onValueChange={(v) => setTheme(v)}
+            />
           </div>
           <h1>
             {'随机学号抽取器'.split('').map((ch, i) => (
@@ -659,7 +656,6 @@ export default function App() {
             ordered={ordered}
             cfg={cfg}
             st={st}
-            hint={hint}
             exNums={exNums}
             setInfo={setInfo}
             cardTint={cardTint}
@@ -669,7 +665,6 @@ export default function App() {
             formMode={formMode}
             formName={formName}
             armedDel={isArmed('del')}
-            nameInputRef={nameInputRef}
             onActivate={activate}
             onOpenSetForm={openSetForm}
             onCloseSetForm={() => setFormMode(null)}
@@ -681,7 +676,6 @@ export default function App() {
             onDraw={draw}
             onResetRound={resetRound}
             onOpenRemoved={() => setModalOpen(true)}
-            onRefillPool={refillPool}
             onRemoveExcluded={removeExcludedNum}
           />
           </TiltedCard>
@@ -747,10 +741,7 @@ export default function App() {
         />
       ) : null}
 
-      <div className={'flash' + (flashState ? ' show' : '')}>
-        <Icon name="check" />
-        <span>{flashState ? flashState.msg : '已复制'}</span>
-      </div>
+      <GlassToaster side="top" align="end" labels={{ less: '收起', clear: '全部关闭' }} />
     </>
   )
 

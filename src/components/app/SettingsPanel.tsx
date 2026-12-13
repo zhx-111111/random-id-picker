@@ -1,11 +1,16 @@
-/* 设置区卡片：抽取集管理 / 学号区间 / 排除名单 / 人数与开关 / 统计 / 主操作 */
-import type React from 'react'
-
+/* 设置区卡片：抽取集管理 / 学号区间 / 排除名单 / 人数与开关 / 统计 / 主操作
+   控件全部使用 liquid glass 套件：GlassSelect / GlassInput / GlassButtonGroup /
+   Switch / GlassCounter，动效由套件引擎负责 */
 import { GlassButton } from '../liquid-glass/glass-button'
+import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupText } from '../liquid-glass/glass-button-group'
 import { GlassCard } from '../liquid-glass/glass-card'
+import { GlassCounter } from '../liquid-glass/glass-counter'
+import { GlassInput } from '../liquid-glass/glass-input'
+import { GlassSelect } from '../liquid-glass/glass-select'
+import { Switch } from '../liquid-glass/controls/Switch'
 import { ScratchZone } from '../ScratchZone'
 import * as L from '../../legacy/logic'
-import { SMALL_GLASS, type Hint } from './shared'
+import { SMALL_GLASS } from './shared'
 import { Icon, MiniBtn } from './ui'
 
 export type SettingsPanelProps = {
@@ -13,7 +18,6 @@ export type SettingsPanelProps = {
   ordered: L.RollSet[]
   cfg: L.Cfg
   st: L.RollState
-  hint: Hint
   exNums: number[]
   setInfo: string
   cardTint: number
@@ -23,7 +27,6 @@ export type SettingsPanelProps = {
   formMode: 'new' | 'rename' | null
   formName: string
   armedDel: boolean
-  nameInputRef: React.RefObject<HTMLInputElement | null>
   onActivate: (id: string) => void
   onOpenSetForm: (mode: 'new' | 'rename') => void
   onCloseSetForm: () => void
@@ -35,7 +38,6 @@ export type SettingsPanelProps = {
   onDraw: () => void
   onResetRound: () => void
   onOpenRemoved: () => void
-  onRefillPool: () => void
   onRemoveExcluded: (n: number) => void
 }
 
@@ -44,7 +46,6 @@ export function SettingsPanel({
   ordered,
   cfg,
   st,
-  hint,
   exNums,
   setInfo,
   cardTint,
@@ -54,7 +55,6 @@ export function SettingsPanel({
   formMode,
   formName,
   armedDel,
-  nameInputRef,
   onActivate,
   onOpenSetForm,
   onCloseSetForm,
@@ -66,10 +66,8 @@ export function SettingsPanel({
   onDraw,
   onResetRound,
   onOpenRemoved,
-  onRefillPool,
   onRemoveExcluded,
 }: SettingsPanelProps) {
-
   const bumpCount = (delta: number) => {
     let v = parseInt(cfg.c, 10)
     if (!isFinite(v) || v < 1) v = delta > 0 ? 0 : 1
@@ -95,17 +93,18 @@ export function SettingsPanel({
 
         <div className="setbar">
           <div className="set-row">
-            <GlassCard className="gb-pick" tint={cardTint} blur={cardBlur} style={{ height: 34, borderRadius: 11 }}>
-              <Icon name="folder" className="pick-icon" />
-              <select value={cur.id} aria-label="选择抽取集" onChange={(e) => onActivate(e.target.value)}>
-                {ordered.map((s) => (
-                  <option value={s.id} key={s.id}>
-                    {s.name + (s.temp && s.name.indexOf('临时') < 0 ? '（临时）' : '')}
-                  </option>
-                ))}
-              </select>
-              <Icon name="caret" className="caret" />
-            </GlassCard>
+            <GlassSelect
+              className="set-select"
+              label="抽取集"
+              options={ordered.map((s) => ({
+                value: s.id,
+                label: s.name + (s.temp && s.name.indexOf('临时') < 0 ? '（临时）' : ''),
+              }))}
+              value={cur.id}
+              onValueChange={(v) => {
+                if (v) onActivate(v)
+              }}
+            />
             <MiniBtn
               square
               icon="plus"
@@ -132,33 +131,27 @@ export function SettingsPanel({
 
           {formMode ? (
             <div className="set-form">
-              <GlassCard className="gf gf-name" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-                <input
-                  ref={nameInputRef}
-                  type="text"
-                  maxLength={24}
-                  placeholder="集名，如 语文课 / 数学课"
-                  value={formName}
-                  onChange={(e) => onFormNameChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      onSubmitSetForm()
-                    } else if (e.key === 'Escape') {
-                      e.preventDefault()
-                      onCloseSetForm()
-                    }
-                  }}
-                />
-              </GlassCard>
-              <MiniBtn onClick={onSubmitSetForm} style={{ height: 34, padding: '0 11px' }}>
-                {formMode === 'rename' ? '保存' : '创建'}
-              </MiniBtn>
-              {formMode !== 'rename' ? (
-                <MiniBtn onClick={onCreateTemp} style={{ height: 34, padding: '0 11px' }}>
-                  临时
-                </MiniBtn>
-              ) : null}
+              <GlassInput
+                className="gf-name-input"
+                size="sm"
+                autoFocus
+                maxLength={24}
+                placeholder="集名，如 语文课 / 数学课"
+                value={formName}
+                clearLabel="清空集名"
+                onChange={(e) => onFormNameChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    onSubmitSetForm()
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault()
+                    onCloseSetForm()
+                  }
+                }}
+              />
+              <MiniBtn onClick={onSubmitSetForm}>{formMode === 'rename' ? '保存' : '创建'}</MiniBtn>
+              {formMode !== 'rename' ? <MiniBtn onClick={onCreateTemp}>临时</MiniBtn> : null}
               <MiniBtn square icon="x" label="取消" onClick={onCloseSetForm} />
             </div>
           ) : null}
@@ -169,32 +162,32 @@ export function SettingsPanel({
         <div className="field-row">
           <label className="field">
             <span className="lbl">起始学号</span>
-            <GlassCard className="gf" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={cfg.s}
-                placeholder="如 1"
-                onChange={(e) => onSetCfg({ s: e.target.value })}
-                onKeyDown={enterDraw}
-              />
-            </GlassCard>
+            <GlassInput
+              className="w-full"
+              size="sm"
+              clearable={false}
+              inputMode="numeric"
+              value={cfg.s}
+              placeholder="如 1"
+              onChange={(e) => onSetCfg({ s: e.target.value })}
+              onKeyDown={enterDraw}
+            />
           </label>
           <span className="dash">
             <Icon name="arrow-right" />
           </span>
           <label className="field">
             <span className="lbl">终止学号</span>
-            <GlassCard className="gf" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={cfg.e}
-                placeholder="如 52"
-                onChange={(e) => onSetCfg({ e: e.target.value })}
-                onKeyDown={enterDraw}
-              />
-            </GlassCard>
+            <GlassInput
+              className="w-full"
+              size="sm"
+              clearable={false}
+              inputMode="numeric"
+              value={cfg.e}
+              placeholder="如 52"
+              onChange={(e) => onSetCfg({ e: e.target.value })}
+              onKeyDown={enterDraw}
+            />
           </label>
         </div>
 
@@ -221,7 +214,6 @@ export function SettingsPanel({
                   aria-label={'移除排除项 ' + n}
                   onClick={() => onRemoveExcluded(n)}
                   className="ex-chip"
-                  style={{ height: 26, borderRadius: 9, padding: '0 8px', fontSize: 11, gap: 4, flex: '0 0 auto' }}
                 >
                   <span>{L.padNum(n, st.error ? 0 : st.pad)}</span>
                   <Icon name="x" />
@@ -235,47 +227,54 @@ export function SettingsPanel({
         </div>
 
         <div className="field-row count-row">
-          <label className="field">
+          <div className="field">
             <span className="lbl">抽取人数</span>
-            <GlassCard className="stepper" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-              <button type="button" aria-label="减少" onClick={() => bumpCount(-1)}>
+            <GlassButtonGroup size="md" material="clear" tint={cardTint} className="stepper-glass" aria-label="抽取人数">
+              <GlassButtonGroupItem onClick={() => bumpCount(-1)} aria-label="减少">
                 <Icon name="minus" />
-              </button>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="抽取人数"
-                value={cfg.c}
-                onChange={(e) => onSetCfg({ c: e.target.value.replace(/[^\d]/g, '') })}
-                onKeyDown={enterDraw}
-              />
-              <button type="button" aria-label="增加" onClick={() => bumpCount(1)}>
+              </GlassButtonGroupItem>
+              <GlassButtonGroupText>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className="step-input"
+                  aria-label="抽取人数"
+                  value={cfg.c}
+                  onChange={(e) => onSetCfg({ c: e.target.value.replace(/[^\d]/g, '') })}
+                  onKeyDown={enterDraw}
+                />
+              </GlassButtonGroupText>
+              <GlassButtonGroupItem onClick={() => bumpCount(1)} aria-label="增加">
                 <Icon name="plus" />
-              </button>
-            </GlassCard>
-          </label>
-          <GlassCard
-            className="toggle-glass"
-            tint={cardTint}
-            blur={cardBlur}
-            optics={SMALL_GLASS}
-            style={{ flex: 1, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', padding: '0 12px' }}
-          >
-            <label className="toggle" style={{ flex: 1 }}>
-              <input type="checkbox" checked={!!cfg.u} onChange={(e) => onSetCfg({ u: e.target.checked })} />
-              <span className="switch" />
-              <span>抽中后移出候选池</span>
-            </label>
-          </GlassCard>
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+          </div>
+          <div className="field toggle-wrap">
+            <Switch
+              checked={!!cfg.u}
+              onChange={(v) => onSetCfg({ u: v })}
+              label="抽中后移出候选池"
+              size="md"
+              color="#2f45d6"
+            />
+          </div>
         </div>
 
         <div className="stats">
           <GlassCard className="stat" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-            <b className="odo" key={'p' + (st.error ? 'e' : String(st.pool.length))}>{st.error ? '0' : st.pool.length}</b>
+            {st.error ? (
+              <b className="stat-num">0</b>
+            ) : (
+              <GlassCounter value={st.pool.length} className="stat-num" />
+            )}
             <span>候选人数</span>
           </GlassCard>
           <GlassCard className="stat" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-            <b className="odo" key={'x' + (st.error ? 'e' : String(st.excludedCount))}>{st.error ? '—' : st.excludedCount}</b>
+            {st.error ? (
+              <b className="stat-num">—</b>
+            ) : (
+              <GlassCounter value={st.excludedCount} className="stat-num" />
+            )}
             <span>已排除</span>
           </GlassCard>
           <GlassCard
@@ -292,7 +291,11 @@ export function SettingsPanel({
               }
             }}
           >
-            <b className="odo" key={'r' + (st.error ? 'e' : String(st.removedCount))}>{st.error ? '—' : st.removedCount}</b>
+            {st.error ? (
+              <b className="stat-num">—</b>
+            ) : (
+              <GlassCounter value={st.removedCount} className="stat-num" />
+            )}
             <span>已抽走</span>
             <Icon name="arrow-right" className="chev" />
           </GlassCard>
@@ -307,17 +310,8 @@ export function SettingsPanel({
             onClick={onDraw}
             disabled={drawDisabled}
             icon={<Icon name="dice" />}
-            className="text-white"
-            style={{
-              flex: 1,
-              height: 50,
-              borderRadius: 16,
-              background: '#2f45d6',
-              fontSize: 14.5,
-              fontWeight: 600,
-              letterSpacing: '.04em',
-              gap: 9,
-            }}
+            className="draw-btn text-white"
+            style={{ background: '#2f45d6' }}
           >
             开始抽取
           </GlassButton>
@@ -327,31 +321,11 @@ export function SettingsPanel({
             onClick={onResetRound}
             disabled={rolling}
             icon={<Icon name="reset" />}
-            style={{
-              flex: '0 0 auto',
-              height: 50,
-              borderRadius: 16,
-              padding: '0 16px',
-              fontSize: 14.5,
-              fontWeight: 600,
-              letterSpacing: '.04em',
-              gap: 9,
-            }}
+            className="reset-btn"
           >
             重置本轮
           </GlassButton>
         </div>
-        <p className={'hint' + (hint.err ? ' err' : '')}>
-          <span>{hint.msg}</span>
-          {hint.refill ? (
-            <MiniBtn
-              style={{ height: 24, padding: '0 9px', fontSize: 10.5, borderRadius: 9 }}
-              onClick={onRefillPool}
-            >
-              重置候选池
-            </MiniBtn>
-          ) : null}
-        </p>
         <ScratchZone
           range={() => {
             let a = parseInt(cfg.s, 10)
