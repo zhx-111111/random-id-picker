@@ -60,6 +60,13 @@ export function num(v: unknown, d: number): number {
   return isFinite(n) ? n : d;
 }
 
+/* JSON 反序列化出来的松散对象统一按 Record<string, unknown> 处理（替代 any） */
+type Json = Record<string, unknown>;
+
+function asJson(v: unknown): Json {
+  return v && typeof v === 'object' ? (v as Json) : {};
+}
+
 export function blankSet(name: string, temp: boolean): RollSet {
   return {
     id: uid(),
@@ -77,22 +84,25 @@ export function blankSet(name: string, temp: boolean): RollSet {
   };
 }
 
-function normalizeHist(it: any): Hist | null {
-  if (!it || !Array.isArray(it.ids)) return null;
+function normalizeHist(it: unknown): Hist | null {
+  if (!it || typeof it !== 'object') return null;
+  const o = it as Json;
+  if (!Array.isArray(o.ids)) return null;
   return {
-    ids: it.ids.map(String),
-    ts: isFinite(it.ts) ? it.ts : Date.now(),
-    time: typeof it.time === 'string' ? it.time : '',
-    pool: isFinite(it.pool) ? it.pool : 0,
-    round: isFinite(it.round) ? it.round : 0,
+    ids: o.ids.map(String),
+    ts: num(o.ts, Date.now()),
+    time: typeof o.time === 'string' ? o.time : '',
+    pool: num(o.pool, 0),
+    round: num(o.round, 0),
   };
 }
 
-export function normalizeSet(o: any): RollSet {
-  const s = blankSet(typeof o.name === 'string' && o.name ? o.name : '抽取集', !!o.temp);
-  if (typeof o.id === 'string' && o.id) s.id = o.id;
-  s.lastAt = isFinite(o.lastAt) ? o.lastAt : Date.now();
-  const c = o.cfg || {};
+export function normalizeSet(o: unknown): RollSet {
+  const src = asJson(o);
+  const s = blankSet(typeof src.name === 'string' && src.name ? src.name : '抽取集', !!src.temp);
+  if (typeof src.id === 'string' && src.id) s.id = src.id;
+  s.lastAt = num(src.lastAt, Date.now());
+  const c = asJson(src.cfg);
   s.cfg = {
     s: typeof c.s === 'string' ? c.s : '1',
     e: typeof c.e === 'string' ? c.e : '52',
@@ -101,22 +111,26 @@ export function normalizeSet(o: any): RollSet {
     u: c.u !== false,
     acc: !!c.acc,
   };
-  if (Array.isArray(o.removed))
-    s.removed = o.removed.map((v: unknown) => num(v, -1)).filter((v: number) => v >= 0);
-  if (Array.isArray(o.history))
-    s.history = o.history.map(normalizeHist).filter(Boolean).slice(0, MAX_HISTORY) as Hist[];
-  if (Array.isArray(o.session)) {
-    s.session = o.session
-      .filter((g: any) => g && Array.isArray(g.picks))
-      .map((g: any) => ({
+  if (Array.isArray(src.removed))
+    s.removed = src.removed.map((v: unknown) => num(v, -1)).filter((v: number) => v >= 0);
+  if (Array.isArray(src.history))
+    s.history = src.history.map(normalizeHist).filter(Boolean).slice(0, MAX_HISTORY) as Hist[];
+  if (Array.isArray(src.session)) {
+    const rounds: Round[] = [];
+    for (const raw of src.session) {
+      const g = asJson(raw);
+      if (!Array.isArray(g.picks)) continue;
+      rounds.push({
         round: num(g.round, 0),
         picks: g.picks.map((v: unknown) => num(v, -1)).filter((v: number) => v >= 0),
         pool: num(g.pool, 0),
-      }));
+      });
+    }
+    s.session = rounds;
   }
-  if (Array.isArray(o.lastPicks))
-    s.lastPicks = o.lastPicks.map((v: unknown) => num(v, -1)).filter((v: number) => v >= 0);
-  s.lastPad = num(o.lastPad, 0);
+  if (Array.isArray(src.lastPicks))
+    s.lastPicks = src.lastPicks.map((v: unknown) => num(v, -1)).filter((v: number) => v >= 0);
+  s.lastPad = num(src.lastPad, 0);
   return s;
 }
 
@@ -140,7 +154,7 @@ export function pruneSets(store: Store, now = Date.now()): boolean {
 }
 
 export function loadStore(): Store {
-  let d: any = null;
+  let d: unknown = null;
   try {
     d = JSON.parse(localStorage.getItem(SETS_KEY) || 'null');
   } catch {
@@ -148,8 +162,12 @@ export function loadStore(): Store {
   }
 
   let store: Store;
-  if (d && d.v === 2 && Array.isArray(d.list)) {
-    store = { active: d.active || '', list: d.list.map(normalizeSet) };
+  const dj = asJson(d);
+  if (d && dj.v === 2 && Array.isArray(dj.list)) {
+    store = {
+      active: typeof dj.active === 'string' ? dj.active : '',
+      list: (dj.list as unknown[]).map(normalizeSet),
+    };
   } else {
     store = { active: '', list: [] };
     let raw: string | null = null;
@@ -182,16 +200,16 @@ export function loadStore(): Store {
     }
   }
 
-  let t: any = null;
+  let t: unknown = null;
   try {
     t = JSON.parse(sessionStorage.getItem(TEMP_KEY) || 'null');
   } catch {
     /* ignore */
   }
-  if (t && t.id) {
-    t = normalizeSet(t);
-    t.temp = true;
-    store.list.push(t);
+  if (t && asJson(t).id) {
+    const tempSet = normalizeSet(t);
+    tempSet.temp = true;
+    store.list.push(tempSet);
   }
 
   pruneSets(store);
@@ -222,14 +240,16 @@ export function persist(store: Store, activeId: string) {
 
 /* ================= 等概率随机 ================= */
 const cryptoObj: Crypto | undefined =
-  typeof window !== 'undefined' ? window.crypto || (window as any).msCrypto : undefined;
+  typeof window !== 'undefined'
+    ? window.crypto || (window as unknown as { msCrypto?: Crypto }).msCrypto
+    : undefined;
 
 export function randInt(n: number): number {
   if (n <= 1) return 0;
   if (cryptoObj && cryptoObj.getRandomValues) {
     const buf = new Uint32Array(1);
     const limit = Math.floor(4294967296 / n) * n;
-    let v = 0;
+    let v: number;
     do {
       cryptoObj.getRandomValues(buf);
       v = buf[0];
@@ -256,7 +276,7 @@ export function parseExcluded(text: string): { set: Set<number>; invalid: string
   const invalid: string[] = [];
   const tokens = (text || '').split(/[\s,，、;；/]+/).filter(Boolean);
   for (const t of tokens) {
-    const m = t.match(/^(\d+)[\-~—–－](\d+)$/);
+    const m = t.match(/^(\d+)[-~—–－](\d+)$/);
     if (m) {
       let x = parseInt(m[1], 10);
       let y = parseInt(m[2], 10);

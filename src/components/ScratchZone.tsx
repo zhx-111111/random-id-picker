@@ -211,7 +211,10 @@ export function ScratchZone({ range }: { range: () => { min: number; max: number
   const leftRef = useRef<HTMLCanvasElement | null>(null)
   const rightRef = useRef<HTMLCanvasElement | null>(null)
   const rangeRef = useRef(range)
-  rangeRef.current = range
+  /* 不在渲染期写 ref：effect 里同步最新的 range 回调 */
+  useEffect(() => {
+    rangeRef.current = range
+  })
 
   useEffect(() => {
     const left = leftRef.current

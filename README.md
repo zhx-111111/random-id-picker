@@ -7,21 +7,40 @@
 
 ```bash
 npm install
-npm run dev      # 开发预览
-npm run build    # 产物在 dist/index.html（单文件，可直接双击打开或上传静态托管）
+npm run dev        # 开发预览
+npm run typecheck  # tsc --noEmit（strict，TS7 原生编译器）
+npm run lint       # ESLint（flat config，忽略 vendored 的 liquid-glass）
+npm run build      # 产物在 dist/index.html（单文件，可直接双击打开或上传静态托管）
 ```
 
 Node 18+ 即可。构建用了 `vite-plugin-singlefile`，所有 JS/CSS/字体内联进一个 HTML，
 连手写识别引擎（约 519KB）也一起内联，所以 `dist/index.html` 单独拷走就能用，不依赖任何外链。
 
+CI（GitHub Pages 部署 workflow）在 build 前会先跑 `typecheck` 与 `lint`，类型错误不再静默上线。
+
+工具链说明：项目用 TypeScript 7（原生 tsc）做类型检查；`typescript-eslint` 尚不支持 TS7 的 API，
+按 TS 官方 side-by-side 方案，`typescript` 依赖别名到 `@typescript/typescript6`（仅供 ESLint 使用），
+`@typescript/native` 别名到 typescript@7 提供 `tsc`。
+
 ## 目录
 
 ```
 src/
-  App.tsx                 主组件：状态、抽取算法编排、全部界面
+  App.tsx                 组合根：全局状态、副作用、事件处理与各面板装配
   main.tsx                入口，按顺序引入样式并挂载手写桥
-  overlay.css             玻璃控件的几何/配色微调、输入框与历史行的玻璃化
+  overlay.css             玻璃控件微调、投影模式样式
   components/
+    app/                  自有 UI 拆分
+      shared.ts           共享常量与工具（主题项、玻璃参数、设备分级）
+      ui.tsx              Icon / MiniBtn 小组件
+      useDraw.ts          抽取动画 hook（rAF 滚动数字 → finish 提交）
+      useScreenLayout.ts  结果区自适应布局（含 resize 重排）
+      ResultScreen.tsx    结果区纯渲染（滚动/占位/累计/大字/芯片）
+      SettingsPanel.tsx   设置卡片
+      StagePanel.tsx      舞台卡片（结果 + 操作）
+      HistoryList.tsx     历史记录列表
+      RemovedModal.tsx    已抽走学号弹窗
+      PresentOverlay.tsx  全屏投影模式
     ScratchZone.tsx       手写识别区（左半=排除，右半=指定下一次），自建 pad 与落笔采样
     Sprite.tsx            SVG 图标 symbol 注入
     liquid-glass/         官方液态玻璃组件（MIT，未改动）
@@ -31,6 +50,12 @@ src/
     handwriting.ts        @edumedia/handwriting-number-recognition 桥接
     css/                  原版 style.css / sets.css / themes.css / custom.css 原样保留
 ```
+
+## 全屏投影模式
+
+教室大屏场景：按 `F` 或点结果卡片右上角「投影」进入全屏，隐藏全部设置与控件，
+只保留抽取结果和一个大按钮「下一轮」（空格同样触发下一轮）。
+按 `Esc` 或点「退出投影」返回。投影中结果字号按屏幕自动放大，主题与背景动效保持不变。
 
 ## 关键行为（与原版一致）
 
