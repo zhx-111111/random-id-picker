@@ -11,6 +11,16 @@ import './overlay.css'
 import './legacy/handwriting'
 import App from './App'
 
+/* 注册 Service Worker：可安装到桌面 + 断网可用（失败不影响使用） */
+const swOk =
+  'serviceWorker' in navigator &&
+  (location.protocol === 'https:' || ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0)
+if (swOk) {
+  const boot = () => navigator.serviceWorker.register('./sw.js').catch(() => undefined)
+  if (document.readyState === 'complete') boot()
+  else window.addEventListener('load', boot)
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

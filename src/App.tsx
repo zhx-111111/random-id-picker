@@ -4,7 +4,7 @@ import { PresentOverlay } from './components/app/PresentOverlay'
 import { RemovedModal } from './components/app/RemovedModal'
 import { SettingsPanel } from './components/app/SettingsPanel'
 import { StagePanel } from './components/app/StagePanel'
-import { detectFlags, readTheme, SMALL_GLASS, THEME_ITEMS, type Hint } from './components/app/shared'
+import { detectFlags, readTheme, SMALL_GLASS, THEME_ITEMS, type Hint, type ScratchEntry } from './components/app/shared'
 import { Icon } from './components/app/ui'
 import { useDraw } from './components/app/useDraw'
 import { GlassButton } from './components/liquid-glass/glass-button'
@@ -33,9 +33,9 @@ export default function App() {
   const flashTimer = useRef<number | undefined>(undefined)
   const armTimer = useRef<number | undefined>(undefined)
 
-  /* 手写区：悄悄排除 / 指定下一次抽中 */
-  const hiddenRef = useRef<Set<number>>(new Set())
-  const forcedRef = useRef<number | null>(null)
+  /* 手写区：写过的有效数字全部累积生效（左半排除 / 右半指定，按写入顺序排队） */
+  const scratchRef = useRef<ScratchEntry[]>([])
+  const scratchSeq = useRef(0)
 
   const cur = store.list.find((s) => s.id === store.active) || store.list[0]
   const cfg = cur.cfg
@@ -99,8 +99,7 @@ export default function App() {
     cfg,
     reduceMotion: flags.reduce,
     galaxyRef,
-    hiddenRef,
-    forcedRef,
+    scratchRef,
     setHintOverride,
     onCommit: commitDraw,
   })
@@ -161,8 +160,12 @@ export default function App() {
     const onScratch = (event: Event) => {
       const detail = (event as CustomEvent<{ mode: 'exclude' | 'specify'; value: number }>).detail
       if (!detail) return
-      if (detail.mode === 'exclude') hiddenRef.current.add(detail.value)
-      else forcedRef.current = detail.value
+      const value = Math.trunc(detail.value)
+      if (!isFinite(value)) return
+      /* 同一模式同一个数字只算一次，其余按写入顺序排队 */
+      const list = scratchRef.current.filter((e) => !(e.mode === detail.mode && e.value === value))
+      list.push({ mode: detail.mode, value, seq: ++scratchSeq.current })
+      scratchRef.current = list.slice(-40)
     }
     window.addEventListener('rollcall:scratch', onScratch as EventListener)
     return () => {

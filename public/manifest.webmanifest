@@ -1,0 +1,19 @@
+{
+  "name": "随机学号抽取器",
+  "short_name": "学号抽取",
+  "description": "课堂随机学号抽取器：区间与排除名单、单个或批量抽取，每个人概率完全相同。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#d6e2f3",
+  "theme_color": "#d6e2f3",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

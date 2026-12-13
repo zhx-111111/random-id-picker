@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="deep" data-tone="dark" class="dark">
+<html lang="zh-CN" data-theme="dawn" data-tone="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#04060b" />
+    <meta name="theme-color" content="#d6e2f3" />
     <script>
       /* 先于首帧应用上次选择的背景，避免闪白（与原版一致） */
       (function () {
         var tone = { deep: 'dark', dusk: 'dark', dawn: 'light', mint: 'light' };
-        var t = 'deep';
-        try { t = localStorage.getItem('rollcall.theme') || 'deep'; } catch (e) {}
-        if (!tone[t]) t = 'deep';
+        var t = 'dawn';
+        try { t = localStorage.getItem('rollcall.theme') || 'dawn'; } catch (e) {}
+        if (!tone[t]) t = 'dawn';
         var root = document.documentElement;
         root.setAttribute('data-theme', t);
         root.setAttribute('data-tone', tone[t]);
@@ -20,6 +20,17 @@
     </script>
     <meta name="description" content="课堂随机学号抽取器：区间与排除名单、单个或批量抽取，每个人概率完全相同。" />
     <title>随机学号抽取器</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="prefetch" href="./sw.js" />
+    <meta name="application-name" content="随机学号抽取器" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="学号抽取" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css" />
   </head>

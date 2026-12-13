@@ -5,16 +5,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import * as L from '../../legacy/logic'
 import type { Galaxy } from '../../legacy/galaxy'
-import type { Hint } from './shared'
+import type { Hint, ScratchEntry } from './shared'
 
 export type UseDrawArgs = {
   st: L.RollState
   cfg: L.Cfg
   reduceMotion: boolean
   galaxyRef: { current: Galaxy | null }
-  /* 手写区注入的悄悄排除 / 指定抽中 */
-  hiddenRef: { current: Set<number> }
-  forcedRef: { current: number | null }
+  /* 手写区注入：写过的数字按先后排队，累积生效 */
+  scratchRef: { current: ScratchEntry[] }
   setHintOverride: (h: Hint | null) => void
   onCommit: (result: number[], n: number, pad: number, poolLen: number) => void
 }
@@ -49,7 +48,7 @@ export function useDraw(args: UseDrawArgs) {
   }, [stop])
 
   const draw = useCallback(() => {
-    const { st, cfg, reduceMotion, galaxyRef, hiddenRef, forcedRef, setHintOverride, onCommit } = argsRef.current
+    const { st, cfg, reduceMotion, galaxyRef, scratchRef, setHintOverride, onCommit } = argsRef.current
     if (rollingRef.current) return
     if (st.error) {
       setHintOverride({ msg: st.error, err: true, refill: false })
@@ -67,20 +66,34 @@ export function useDraw(args: UseDrawArgs) {
       setHintOverride(null)
     }
 
+    /* 手写区语义：写过的有效数字全部算数（累积）
+       - 排除（左半）：写过的号都不进候选池，跨多次抽取持续生效
+       - 指定（右半）：按写入先后占位；抽取人数不足时只取最早写的几个
+       - 同一个号既排除又指定，以排除为准（它根本不在候选池里） */
+    const queue = scratchRef.current.slice().sort((a, b) => a.seq - b.seq)
+    const excluded = queue.filter((e) => e.mode === 'exclude').map((e) => e.value)
+
     let drawnPool = st.pool
-    const hiddenSet = hiddenRef.current
-    if (hiddenSet.size) {
-      const filtered = st.pool.filter((v) => !hiddenSet.has(v))
+    if (excluded.length) {
+      const filtered = st.pool.filter((v) => excluded.indexOf(v) < 0)
       if (filtered.length) drawnPool = filtered
     }
 
-    const result = L.shuffle(drawnPool).slice(0, n)
-    const forcedVal = forcedRef.current
-    if (typeof forcedVal === 'number') {
-      if (drawnPool.indexOf(forcedVal) >= 0 && result.length && result.indexOf(forcedVal) < 0) {
-        result[0] = forcedVal
-      }
-      forcedRef.current = null
+    const specs = queue
+      .filter((e) => e.mode === 'specify' && drawnPool.indexOf(e.value) >= 0)
+      .slice(0, n)
+      .map((e) => e.value)
+
+    let picked = L.shuffle(drawnPool)
+    if (specs.length) {
+      const rest = picked.filter((v) => specs.indexOf(v) < 0)
+      picked = specs.concat(rest)
+    }
+    const result = picked.slice(0, n)
+
+    if (specs.length) {
+      /* 用掉的指定项出队；排除项保留，继续生效 */
+      scratchRef.current = queue.filter((e) => !(e.mode === 'specify' && specs.indexOf(e.value) >= 0))
     }
     const pad = st.pad
     const poolLen = st.pool.length

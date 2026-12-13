@@ -12,14 +12,17 @@ export const GlassCardWithRef = GlassCard as (
   props: GlassCardProps & { ref?: React.Ref<HTMLDivElement> },
 ) => React.ReactElement
 
+/* 手写区一次书写：mode 决定语义，seq 记录先后 */
+export type ScratchEntry = { mode: 'exclude' | 'specify'; value: number; seq: number }
+
 export function readTheme(): L.ThemeName {
-  let t = 'deep'
+  let t = 'dawn'
   try {
-    t = localStorage.getItem(L.THEME_KEY) || 'deep'
+    t = localStorage.getItem(L.THEME_KEY) || 'dawn'
   } catch {
     /* ignore */
   }
-  return (['deep', 'dawn', 'mint', 'dusk'].indexOf(t) >= 0 ? t : 'deep') as L.ThemeName
+  return (['deep', 'dawn', 'mint', 'dusk'].indexOf(t) >= 0 ? t : 'dawn') as L.ThemeName
 }
 
 export function detectFlags() {
