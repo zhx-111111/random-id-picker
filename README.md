@@ -18,9 +18,9 @@ Node 18+ 即可。构建用了 `vite-plugin-singlefile`，所有 JS/CSS/字体�
 
 CI（GitHub Pages 部署 workflow）在 build 前会先跑 `typecheck` 与 `lint`，类型错误不再静默上线。
 
-工具链说明：项目用 TypeScript 7（原生 tsc）做类型检查；`typescript-eslint` 尚不支持 TS7 的 API，
-按 TS 官方 side-by-side 方案，`typescript` 依赖别名到 `@typescript/typescript6`（仅供 ESLint 使用），
-`@typescript/native` 别名到 typescript@7 提供 `tsc`。
+工具链说明：`typescript` 依赖别名到 `@typescript/typescript6`（TS6，提供 `tsc6` 与 ESLint 所需的编译器 API），
+`@typescript/native` 别名到 typescript@7 提供原生 `tsc`。typecheck 门禁走 `tsc6`：
+TS7 原生二进制在当前兼容包布局下解析不到内置 lib 声明（上游打包问题），`tsc6` 稳定且检查等价。
 
 ## 目录
 

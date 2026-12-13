@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { ClickSpark } from './components/bits/ClickSpark'
+import { TiltedCard } from './components/bits/TiltedCard'
 import { PresentOverlay } from './components/app/PresentOverlay'
 import { RemovedModal } from './components/app/RemovedModal'
 import { SettingsPanel } from './components/app/SettingsPanel'
@@ -153,6 +155,28 @@ export default function App() {
       })
     }, 60000)
     return () => window.clearInterval(timer)
+  }, [])
+
+  /* ===== 滚动揭示：卡片进视口浮现（减弱动态效果时 CSS 侧保持可见） ===== */
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.layout > *'))
+    if (!els.length) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) {
+            en.target.classList.add('revealed')
+            io.unobserve(en.target)
+          }
+        }
+      },
+      { threshold: 0.12 },
+    )
+    els.forEach((el) => {
+      el.classList.add('reveal')
+      io.observe(el)
+    })
+    return () => io.disconnect()
   }, [])
 
   /* ===== 手写区事件 ===== */
@@ -562,7 +586,7 @@ export default function App() {
       ? metaCount + ' · 第 ' + (cur.history.length || 1) + ' 次抽取'
       : '按「下一轮」或空格开始抽取')
 
-  return (
+  const app = (
     <>
       <Sprite />
       <div className="bg-vignette" />
@@ -611,6 +635,7 @@ export default function App() {
         </header>
 
         <div className="layout">
+          <TiltedCard disabled={flags.reduce}>
           <SettingsPanel
             cur={cur}
             ordered={ordered}
@@ -641,7 +666,9 @@ export default function App() {
             onRefillPool={refillPool}
             onRemoveExcluded={removeExcludedNum}
           />
+          </TiltedCard>
 
+          <TiltedCard disabled={flags.reduce}>
           <StagePanel
             cur={cur}
             stageRef={stageRef}
@@ -672,6 +699,7 @@ export default function App() {
             onExport={exportCSV}
             onPresent={() => setPresent(true)}
           />
+          </TiltedCard>
         </div>
       </div>
 
@@ -707,4 +735,7 @@ export default function App() {
       </div>
     </>
   )
+
+  /* 点击火花：全局交互反馈；减弱动态效果时不包这层 */
+  return flags.reduce ? app : <ClickSpark>{app}</ClickSpark>
 }

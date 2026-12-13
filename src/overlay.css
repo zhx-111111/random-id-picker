@@ -604,3 +604,71 @@ html[data-tone="light"] .present-exit:hover{background:rgba(10,20,40,.1);color:v
 .present-next:hover{transform:translateY(-2px) scale(1.02)}
 .present-next:active{transform:translateY(0) scale(.99)}
 .present-next:disabled{opacity:.45;cursor:default;transform:none}
+
+/* ============ 动效增强（整站微交互与入场编排） ============
+   全部包在 prefers-reduced-motion: no-preference 内：
+   开了系统「减弱动态效果」的用户看到的就是静态界面。 */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes badgeIn {
+    from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes glowPulse {
+    0% { text-shadow: 0 0 0 rgba(155, 233, 255, 0); }
+    30% { text-shadow: 0 0 34px rgba(155, 233, 255, 0.55); }
+    100% { text-shadow: 0 0 0 rgba(155, 233, 255, 0); }
+  }
+  @keyframes presentIn {
+    from { opacity: 0; transform: scale(1.03); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* 入场编排：标题区错峰浮入，徽章自顶部落入 */
+  .hero > * { animation: riseIn 0.6s var(--ease) both; }
+  .hero > *:nth-child(2) { animation-delay: 0.06s; }
+  .hero > *:nth-child(3) { animation-delay: 0.12s; }
+  .badge-float { animation: badgeIn 0.7s var(--ease) both; }
+
+  /* 滚动揭示：卡片进视口才浮现（首屏即触发 = 入场），第二张稍迟 */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  }
+  .reveal.revealed { opacity: 1; transform: none; }
+  .layout > .glass-wrap:nth-child(2).reveal { transition-delay: 0.08s; }
+
+  /* 玻璃按钮微交互：hover 抬起、active 按下 */
+  .gb, .stat, .ex-chip {
+    transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  }
+  .gb:hover:not(:disabled), .stat:hover, .ex-chip:hover { transform: translateY(-2px); }
+  .gb:active:not(:disabled), .stat:active, .ex-chip:active { transform: translateY(0) scale(0.97); }
+
+  /* 主题按钮：hover 抬起并轻旋 */
+  .hero-top button { transition: transform 0.2s var(--ease); }
+  .hero-top button:hover { transform: translateY(-1px) rotate(8deg) scale(1.06); }
+  .hero-top button:active { transform: scale(0.94); }
+
+  /* 徽章图标：hover 旋转让扇盘转起来 */
+  .badge-float svg { transition: transform 0.5s var(--ease); }
+  .badge-float:hover svg { transform: rotate(120deg); }
+
+  /* 结果诞生光晕：大字出现时一次柔光脉冲 */
+  .big-num.pop { animation: pop 0.52s var(--ease) both, glowPulse 0.9s ease-out both; }
+
+  /* 历史行 hover 横移 */
+  .h-main { transition: transform 0.16s var(--ease); }
+  .h-main:hover { transform: translateX(3px); }
+
+  /* 投影模式入场 */
+  .present-stage { animation: presentIn 0.45s var(--ease) both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
