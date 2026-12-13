@@ -29,6 +29,7 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const galaxyRef = useRef<Galaxy | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const flashTimer = useRef<number | undefined>(undefined)
   const armTimer = useRef<number | undefined>(undefined)
 
@@ -215,6 +216,22 @@ export default function App() {
     document.addEventListener('fullscreenchange', onFs)
     return () => document.removeEventListener('fullscreenchange', onFs)
   }, [])
+
+  /* ===== 开始抽取时自动滚到结果区 =====
+     只在结果区没有完整落在视口内时滚动（窄屏上下堆叠的场景），
+     宽屏两栏布局本来就能看到结果，不打扰；投影模式下有独立布局，跳过。 */
+  useEffect(() => {
+    if (!rolling || present) return
+    const el = stageRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return
+    el.scrollIntoView({
+      behavior: flags.reduce ? 'auto' : 'smooth',
+      block: 'center',
+      inline: 'nearest',
+    })
+  }, [rolling, present, flags.reduce])
 
   /* ===== 键盘 ===== */
   useEffect(() => {
@@ -620,6 +637,7 @@ export default function App() {
 
           <StagePanel
             cur={cur}
+            stageRef={stageRef}
             picks={picks}
             accOn={accOn}
             rolling={rolling}

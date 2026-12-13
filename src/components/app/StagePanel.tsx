@@ -1,4 +1,6 @@
 /* 舞台卡片：结果屏 + 元信息 + 撤销/重做/放回 + 历史 + 投影入口 */
+import type React from 'react'
+
 import { GlassCard } from '../liquid-glass/glass-card'
 import * as L from '../../legacy/logic'
 import { HistoryList } from './HistoryList'
@@ -20,6 +22,8 @@ export type StagePanelProps = {
   cardBlur: number
   backable: boolean
   armedClear: boolean
+  /* 开始抽取时 App 用它把结果区滚进视口 */
+  stageRef?: React.Ref<HTMLDivElement>
   onToggleAcc: () => void
   onCopyResult: () => void
   onCopyText: (txt: string) => void
@@ -31,7 +35,7 @@ export type StagePanelProps = {
   onPresent: () => void
 }
 
-export function StagePanel(p: StagePanelProps) {
+export function StagePanel({ stageRef, ...p }: StagePanelProps) {
   const { cur, picks } = p
   const { screenRef, bigFs } = useScreenLayout({
     picks,
@@ -43,7 +47,7 @@ export function StagePanel(p: StagePanelProps) {
   })
 
   return (
-    <div className="glass-wrap">
+    <div className="glass-wrap" ref={stageRef}>
       <div className="card-glow card-glow-b" aria-hidden="true" />
       <GlassCard className="stage" tint={p.cardTint} blur={p.cardBlur}>
         <div className="stage-head">
