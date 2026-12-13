@@ -271,11 +271,11 @@ export function SettingsPanel({
 
         <div className="stats">
           <GlassCard className="stat" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-            <b>{st.error ? '0' : st.pool.length}</b>
+            <b className="odo" key={'p' + (st.error ? 'e' : String(st.pool.length))}>{st.error ? '0' : st.pool.length}</b>
             <span>候选人数</span>
           </GlassCard>
           <GlassCard className="stat" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
-            <b>{st.error ? '—' : st.excludedCount}</b>
+            <b className="odo" key={'x' + (st.error ? 'e' : String(st.excludedCount))}>{st.error ? '—' : st.excludedCount}</b>
             <span>已排除</span>
           </GlassCard>
           <GlassCard
@@ -292,7 +292,7 @@ export function SettingsPanel({
               }
             }}
           >
-            <b>{st.error ? '—' : st.removedCount}</b>
+            <b className="odo" key={'r' + (st.error ? 'e' : String(st.removedCount))}>{st.error ? '—' : st.removedCount}</b>
             <span>已抽走</span>
             <Icon name="arrow-right" className="chev" />
           </GlassCard>
@@ -303,6 +303,7 @@ export function SettingsPanel({
             material="tinted"
             size="lg"
             tint={0.5}
+            data-magnetic=""
             onClick={onDraw}
             disabled={drawDisabled}
             icon={<Icon name="dice" />}

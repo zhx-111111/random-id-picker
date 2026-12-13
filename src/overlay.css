@@ -672,3 +672,42 @@ html[data-tone="light"] .present-exit:hover{background:rgba(10,20,40,.1);color:v
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* ============ 指针交互动效第二层：光斑 / 视差 / 里程表 / 逐字 ============ */
+@media (prefers-reduced-motion: no-preference) {
+  /* 卡片内跟随指针的光斑 */
+  .card, .stage { position: relative; }
+  .card::after, .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(var(--au1), 0.13), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .card:hover::after, .stage:hover::after { opacity: 1; }
+
+  /* 背景视差（transform 由 usePointerFx 写入） */
+  .aurora, .bg-vignette { will-change: transform; }
+
+  /* 统计数字里程表：值变化时滚入 */
+  @keyframes odoIn {
+    from { transform: translateY(70%); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .odo { display: inline-block; animation: odoIn 0.45s var(--ease) both; }
+
+  /* 标题逐字：hover 单字抬起发光 */
+  .hero h1 .ch {
+    display: inline-block;
+    transition: transform 0.25s var(--ease), color 0.25s, text-shadow 0.25s;
+  }
+  .hero h1 .ch:hover {
+    transform: translateY(-7px) scale(1.1);
+    color: var(--cyan);
+    text-shadow: 0 0 24px rgba(var(--au1), 0.6);
+  }
+}

@@ -9,6 +9,7 @@ import { StagePanel } from './components/app/StagePanel'
 import { detectFlags, readTheme, SMALL_GLASS, THEME_ITEMS, type Hint, type ScratchEntry } from './components/app/shared'
 import { Icon } from './components/app/ui'
 import { useDraw } from './components/app/useDraw'
+import { usePointerFx } from './components/app/usePointerFx'
 import { GlassButton } from './components/liquid-glass/glass-button'
 import { GlassCard } from './components/liquid-glass/glass-card'
 import { Sprite } from './components/Sprite'
@@ -95,6 +96,8 @@ export default function App() {
       }),
     )
   }, [])
+
+  usePointerFx(!flags.reduce)
 
   const { rolling, rollText, drawSeq, draw, cancel: cancelDraw, bumpSeq } = useDraw({
     st,
@@ -630,7 +633,13 @@ export default function App() {
               ))}
             </div>
           </div>
-          <h1>随机学号抽取器</h1>
+          <h1>
+            {'随机学号抽取器'.split('').map((ch, i) => (
+              <span className="ch" key={i}>
+                {ch}
+              </span>
+            ))}
+          </h1>
           <p>设定学号区间与排除名单，单个或批量抽取，每个人概率完全相同。</p>
         </header>
 
