@@ -57,6 +57,30 @@ export const SMALL_GLASS = {
   outlineWidth: 0.8,
 }
 
+/* 悬浮徽章的通透玻璃：罩色与磨砂都降到最低，靠 bezel 放大 + 色散
+   让徽章下层的标题和极光真的被"看穿"并折射变形 */
+export const BADGE_GLASS = {
+  bendMode: 'bezel' as const,
+  rimShine: 1,
+  bevel: 1.35,
+  zoom: 1.16,
+  refraction: 2.4,
+  dispersion: 0.9,
+  inner: 0.4,
+  reflection: 0.5,
+  caustic: 0.45,
+  rim: 1,
+  light: 1.1,
+  saturation: 1.8,
+  mirror: 1,
+  borderColor: '#ffffff',
+  borderAlpha: 0.3,
+  borderWidth: 0.9,
+  outlineColor: '#000000',
+  outlineAlpha: 0.16,
+  outlineWidth: 0.8,
+}
+
 export const THEME_ITEMS: { name: L.ThemeName; icon: string; label: string; title: string }[] = [
   { name: 'deep', icon: 'moon', label: '深空背景', title: '深空' },
   { name: 'dawn', icon: 'sun', label: '晨光浅色背景', title: '晨光' },

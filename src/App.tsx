@@ -6,7 +6,7 @@ import { PresentOverlay } from './components/app/PresentOverlay'
 import { RemovedModal } from './components/app/RemovedModal'
 import { SettingsPanel } from './components/app/SettingsPanel'
 import { StagePanel } from './components/app/StagePanel'
-import { detectFlags, readTheme, SMALL_GLASS, THEME_ITEMS, type Hint, type ScratchEntry } from './components/app/shared'
+import { BADGE_GLASS, detectFlags, readTheme, THEME_ITEMS, type Hint, type ScratchEntry } from './components/app/shared'
 import { Icon } from './components/app/ui'
 import { useDraw } from './components/app/useDraw'
 import { usePointerFx } from './components/app/usePointerFx'
@@ -576,6 +576,9 @@ export default function App() {
   const tone = L.TONE[theme]
   const cardTint = tone === 'dark' ? 0.06 : 0.42
   const cardBlur = tone === 'dark' ? 8 : 12
+  /* 徽章要能看穿下层：罩色与磨砂远低于卡片，折射交给 BADGE_GLASS */
+  const badgeTint = tone === 'dark' ? 0.1 : 0.16
+  const badgeBlur = 2
 
   const showResult = picks.length > 0 && !rolling
   const metaCount =
@@ -602,7 +605,13 @@ export default function App() {
       </div>
       <canvas id="galaxy" ref={canvasRef} />
 
-      <GlassCard className="badge badge-float" tint={cardTint} blur={cardBlur} optics={SMALL_GLASS}>
+      <GlassCard
+        className="badge badge-float"
+        tint={badgeTint}
+        blur={badgeBlur}
+        live={flags.smoothMotion}
+        optics={BADGE_GLASS}
+      >
         <Icon name="logo" />
         <span>随机学号抽取</span>
       </GlassCard>
