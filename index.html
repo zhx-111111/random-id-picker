@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="deep" data-tone="dark">
+<html data-theme="deep" data-tone="dark" lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="/favicon.ico">
 <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#04060b">
-<meta name="description" content="课堂随机学号抽取器：多套抽取集、区间与排除名单、单个或批量抽取，每个人概率完全相同。">
-<title>随机学号抽取器</title>
+<meta name="description" content="课堂随机学号抽取器：多套抽取集、起止学号与排除名单、单个或批量抽取，抽中后移出候选池，记录只保存在当前浏览器。">
+<title>随机学号抽取器 | 课堂随机点名与分组工具</title>
 <script>
   /* 先于首帧应用上次选择的背景，避免闪白 */
   (function(){
@@ -21,9 +22,29 @@
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css"></noscript>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sets.css">
-<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="/original/style.css">
+<link rel="stylesheet" href="/original/sets.css">
+<link rel="stylesheet" href="/original/themes.css">
+<link rel="stylesheet" href="/original/custom.css?v=9">
+<meta name="data-spm" content="wxz">
+<meta name="aplus-core" content="aplus.js">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="随机学号抽取器">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="随机学号抽取器 | 课堂随机点名与分组工具">
+<meta property="og:description" content="设定起止学号与排除名单，单个或批量抽取，抽中后移出候选池，记录只保存在当前浏览器。">
+<script>
+  window.__CONFIG__ = { siteId: "WSG20261212144446000001" };
+</script>
+<script src="//o.alicdn.com/msea-fe/wxz-aes/index.js"></script>
+<script src="https://ultron-agent.wanwang.xin/ultron-loader.js?appId=WSG20261212144446000001"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<script id="linkraft-site-schema" type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebSite", "name": "随机学号抽取器", "inLanguage": "zh-CN"}
+</script>
+<!-- linkraft-seo-managed:v1 -->
 </head>
 <body>
 
@@ -326,7 +347,9 @@
 
 <div id="flash" class="flash"><svg><use href="#i-check"/></svg><span id="flashText">已复制</span></div>
 
-<script src="app.js" defer></script>
-<script src="theme.js" defer></script>
+<script src="/original/app.js" defer></script>
+<script src="/original/theme.js" defer></script>
+<script type="module" src="/src/handwriting-bridge.ts"></script>
+<script src="/original/custom.js?v=9" defer></script>
 </body>
 </html>

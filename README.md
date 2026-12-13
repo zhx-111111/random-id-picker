@@ -1,42 +1,36 @@
-# 随机学号抽取器
+# 随机学号抽取器 — LinkRaft 项目源码导出
 
-课堂随机点名用的小工具。苹果风液态玻璃界面，纯静态，无构建、无依赖，双击 `index.html` 即可使用。
+- 导出时间：2026-12-12
+- 来源平台：NamesLink / LinkRaft AI Website Builder
+- bizId：`WSG20261212144446000001`
+- conversationId：`DD6410C47EBF5F220CB5641A2B50E6EE`
+- 项目说明：课堂随机学号抽取工具，支持多套抽取集、起止学号、排除名单、单个/批量抽取、抽中后移出候选池；记录仅保存在当前浏览器。
 
-## 部署（Cloudflare Pages 直连）
+## 目录结构
 
-1. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选中本仓库；
-2. Framework preset：`None`
-3. Build command：留空
-4. Build output directory：`/`
-5. Save and Deploy。
+- `src/` — 应用源码（页面、组件、数据、hooks、样式、路由等）
+- `public/` — 静态资源（原始脚本/样式、favicon、robots、sitemap 等）
+- `.wxz/` — 平台生成的工作区清单、manifest、蓝图与构建就绪标记
+- `.zero/component-library/` — 平台组件库副本
+- 根目录配置：`package.json`、`pnpm-lock.yaml`、`vite.config.ts`、`tsconfig.json`、`tailwind.config.js`、`postcss.config.js`、`biome.json`、`components.json`、`prd.md`、`design.md`、`index.html` 等
 
-根目录本身就是完整站点，无需任何构建步骤。
+## 本地运行
 
-## 文件结构
+```bash
+pnpm install
+pnpm dev        # 本地开发
+pnpm build      # 生产构建
+pnpm type-check # 类型检查
+pnpm lint       # Biome 检查
+```
 
-| 文件 | 作用 |
-| --- | --- |
-| `index.html` | 页面结构、SVG 图标符号、主题切换器、首帧防闪脚本 |
-| `style.css` | 液态玻璃主样式、抽取态动画、结果卡自适应 |
-| `sets.css` | 抽取集（多套名单）相关组件 |
-| `themes.css` | 四套背景主题的色令牌与浅色重绘 |
-| `app.js` | 抽取逻辑、持久化、银河粒子 |
-| `theme.js` | 背景主题切换（改 `data-theme` / `data-tone` 并记忆） |
+## 导出说明与已知限制
 
-## 背景主题
-
-右上角四个按钮切换，选择记在 `localStorage['rollcall.theme']`。
-
-- **深空**（默认，`deep`）：近黑底 + 青紫粉四团光晕
-- **晨光**（浅色，`dawn`）：冷蓝晨雾底
-- **薄荷**（浅色，`mint`）：淡绿底
-- **暮霞**（暖暗，`dusk`）：暖橘紫暗底
-
-实现方式是 `html[data-theme]` 上覆盖一组 `--au1..--au4` 光晕色令牌，四套共用同一套玻璃结构，只换颜色；浅色主题额外走 `html[data-tone="light"]` 的一组重绘规则（墨色文字、白金版玻璃、输入框、按钮、历史与弹层）。首帧由 `index.html` 内联脚本先读存储再上色，避免刷新时闪白。
-
-## 抽取规则
-
-- 默认学号范围 1–52，可改起止值，可排除指定学号；
-- 单抽或一次抽 N 个：对候选池做 Fisher–Yates 洗牌，随机源为 `crypto.getRandomValues`，批量抽取从同一池中不重复取出，各号概率均等；
-- 多套抽取集，每套独立保存记录，保留 7 天；
-- 记录与设置存在浏览器本地，不上传任何数据。
+1. 平台页面上的「Download source（下载源码）」按钮在当前账号/方案下为禁用（unavailable）状态；本包是通过登录后的工作区文件读取接口，按文件清单逐文件导出汇总而成。
+2. 清单共 114 项，其中 **113 项已成功保存**；文件 `core` 后端持续返回 `ServiceUnavailable: 远程调用失败`，无法读取，已在包内保留缺失记录。
+3. `public/favicon.ico` 为从预览沙箱获取的原始二进制文件（工作区读取接口会对二进制做转码，直接读取会损坏图标）。
+4. 以下空文件是正常的占位/就绪标记，不是导出失败：
+   - `.wxz/.nm-ready`
+   - `.wxz/site-ready`
+   - `src/assets/.gitkeep`
+5. `.env` 中的 Supabase 配置均为注释占位，不含真实密钥。

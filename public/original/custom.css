@@ -1,0 +1,91 @@
+/* 卡片透明度调整 + 舞台下方留白书写区 */
+html[data-theme="deep"] body .glass{
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.028) 32%, rgba(255,255,255,.014) 64%, rgba(255,255,255,.042) 100%),
+    linear-gradient(168deg, rgba(10,14,24,.30) 0%, rgba(9,13,22,.16) 46%, rgba(12,16,26,.26) 100%);
+}
+
+html[data-theme="dusk"] body .glass{
+  background:
+    linear-gradient(165deg, rgba(255,244,228,.11) 0%, rgba(255,244,228,.03) 32%, rgba(255,244,228,.015) 64%, rgba(255,244,228,.045) 100%),
+    linear-gradient(168deg, rgba(30,16,7,.34) 0%, rgba(24,12,5,.20) 46%, rgba(32,17,8,.30) 100%);
+}
+
+html[data-tone="light"] body .glass{
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.80) 0%, rgba(255,255,255,.58) 38%, rgba(255,255,255,.62) 68%, rgba(255,255,255,.78) 100%),
+    linear-gradient(168deg, rgba(255,255,255,.52) 0%, rgba(249,252,255,.42) 46%, rgba(255,255,255,.50) 100%);
+}
+
+html[data-theme="deep"] body .screen{
+  background:
+    radial-gradient(105% 62% at 50% -16%, rgba(255,255,255,.055), transparent 56%),
+    linear-gradient(180deg, rgba(4,8,16,.56), rgba(5,10,20,.46));
+}
+
+html[data-theme="dusk"] body .screen{
+  background:
+    radial-gradient(105% 62% at 50% -16%, rgba(255,244,228,.06), transparent 56%),
+    linear-gradient(180deg, rgba(18,9,4,.58), rgba(22,11,5,.48));
+}
+
+html[data-tone="light"] body .screen{
+  background:
+    radial-gradient(105% 62% at 50% -16%, rgba(255,255,255,.86), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,.66), rgba(240,246,255,.58));
+}
+
+body.drawing .screen{
+  background:
+    radial-gradient(110% 70% at 50% -18%, rgba(255,255,255,.07), transparent 58%),
+    linear-gradient(180deg, rgba(6,11,22,.44), rgba(8,14,28,.34));
+}
+
+/* 开始抽取按钮下方的手写面：无边框、无文字、无底色 */
+.scratch-zone{
+  position:relative;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  width:100%;
+  margin:10px 0 2px;
+  height:152px;
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+.scratch-zone canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  opacity:.01;
+  touch-action:none;
+  cursor:default;
+}
+
+html[data-tone="dark"] .scratch-zone{
+  --scratch-ink:rgba(232,242,255,1);
+}
+
+html[data-tone="light"] .scratch-zone{
+  --scratch-ink:rgba(24,38,58,1);
+}
+
+@media (max-width:720px){
+  .scratch-zone{
+    width:100%;
+    margin:8px 0 2px;
+    height:136px;
+  }
+}
+
+/* 放大结果区 */
+.screen{
+  min-height:420px;
+}
+
+@media (max-width:720px){
+  .screen{
+    min-height:330px;
+  }
+}

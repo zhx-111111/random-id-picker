@@ -1,0 +1,25 @@
+{
+  "pack": "modern-saas",
+  "palette": "fork:aftertone",
+  "forkMode": "react-direct-fork",
+  "preset": "aftertone",
+  "presetTitle": "Aftertone",
+  "heroMode": "react-direct-fork",
+  "heroVisualMode": "photo",
+  "dualHeroImage": false,
+  "fontPreset": "editorial-serif",
+  "surfaceFamily": "dark",
+  "photoStyle": "moody editorial photography, rich directional warm lighting, deep atmospheric shadows, shallow depth of field, full-frame camera realism",
+  "photoSize": "1792*1024",
+  "derived": false,
+  "brandHex": null,
+  "surface": "dark",
+  "imageMood": "moody editorial photography, rich directional warm lighting, deep atmospheric shadows, shallow depth of field, full-frame camera realism",
+  "contrast": {
+    "fgOnBg": 16.81,
+    "fgOnCard": 14.92,
+    "mutedFgOnBg": 9.6,
+    "primaryFgOnPrimary": 13.43,
+    "primaryOnBg": 14.34
+  }
+}
