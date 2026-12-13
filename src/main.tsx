@@ -1,19 +1,18 @@
-import { installMediaSkeletonRuntime } from "./components/common/MediaSkeletonRuntime";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { HelmetProvider } from "react-helmet-async";
-import { routes } from "./routes";
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 
-import "./index.css";
-import { withRouteScroll } from "./components/common/RouteScrollManager";
+import './tailwind.css'
+import './legacy/css/style.css'
+import './legacy/css/sets.css'
+import './legacy/css/themes.css'
+import './legacy/css/custom.css'
+import './overlay.css'
 
-installMediaSkeletonRuntime();
+import './legacy/handwriting'
+import App from './App'
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <HelmetProvider>
-      <RouterProvider router={createBrowserRouter(withRouteScroll(routes))} />
-    </HelmetProvider>
+    <App />
   </StrictMode>,
-);
+)

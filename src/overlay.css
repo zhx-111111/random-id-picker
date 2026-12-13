@@ -1,0 +1,534 @@
+/* ===================================================================
+   液态玻璃版叠加样式：只做“玻璃控件落到原版布局里”的几何与配色微调，
+   其余布局、排版、主题配色一律沿用原版 style.css / sets.css / themes.css。
+   =================================================================== */
+
+/* 卡片：原版 .glass 的装饰层不再渲染，圆角与内边距沿用原版（.card / .stage 均由 style.css 决定） */
+
+/* 玻璃背后的柔光：让液态玻璃有可折射的颜色（对应原版卡片内的焦散光） */
+.glass-wrap {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.card-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 28px;
+  pointer-events: none;
+}
+.glass-wrap {
+  border-radius: 28px;
+  overflow: hidden;
+}
+.glass-wrap > [data-glass-host] {
+  position: relative;
+  z-index: 1;
+}
+.card-glow-a {
+  background:
+    radial-gradient(70% 46% at 22% 8%, rgba(64, 132, 255, 0.95), rgba(64, 132, 255, 0) 74%),
+    radial-gradient(66% 42% at 12% 62%, rgba(147, 102, 255, 0.85), rgba(147, 102, 255, 0) 76%),
+    radial-gradient(64% 40% at 84% 96%, rgba(34, 211, 238, 0.5), rgba(34, 211, 238, 0) 78%),
+    linear-gradient(165deg, rgba(28, 58, 140, 0.85), rgba(52, 36, 118, 0.8) 52%, rgba(14, 52, 92, 0.8));
+}
+.card-glow-b {
+  background:
+    radial-gradient(68% 44% at 82% 6%, rgba(124, 92, 255, 0.92), rgba(124, 92, 255, 0) 74%),
+    radial-gradient(72% 48% at 10% 48%, rgba(58, 118, 255, 0.6), rgba(58, 118, 255, 0) 76%),
+    radial-gradient(72% 46% at 82% 92%, rgba(34, 211, 238, 0.55), rgba(34, 211, 238, 0) 78%),
+    linear-gradient(200deg, rgba(28, 58, 140, 0.8), rgba(52, 36, 118, 0.78) 52%, rgba(14, 52, 92, 0.82));
+}
+/* 随主题换色，避免卡片光色与页面氛围打架 */
+html[data-theme='dusk'] .card-glow-a {
+  background:
+    radial-gradient(70% 46% at 22% 8%, rgba(255, 168, 72, 0.9), rgba(255, 168, 72, 0) 74%),
+    radial-gradient(66% 42% at 12% 62%, rgba(246, 118, 106, 0.72), rgba(246, 118, 106, 0) 76%),
+    radial-gradient(64% 40% at 84% 96%, rgba(158, 96, 226, 0.55), rgba(158, 96, 226, 0) 78%),
+    linear-gradient(165deg, rgba(122, 62, 26, 0.8), rgba(96, 36, 62, 0.78) 52%, rgba(48, 30, 74, 0.8));
+}
+html[data-theme='dusk'] .card-glow-b {
+  background:
+    radial-gradient(68% 44% at 82% 6%, rgba(255, 176, 88, 0.85), rgba(255, 176, 88, 0) 74%),
+    radial-gradient(72% 48% at 10% 48%, rgba(238, 122, 92, 0.6), rgba(238, 122, 92, 0) 76%),
+    radial-gradient(72% 46% at 82% 92%, rgba(146, 96, 226, 0.6), rgba(146, 96, 226, 0) 78%),
+    linear-gradient(200deg, rgba(118, 60, 28, 0.78), rgba(92, 34, 60, 0.76) 52%, rgba(44, 30, 78, 0.8));
+}
+html[data-theme='mint'] .card-glow-a {
+  background:
+    radial-gradient(70% 46% at 22% 8%, rgba(52, 211, 153, 0.8), rgba(52, 211, 153, 0) 74%),
+    radial-gradient(66% 42% at 12% 62%, rgba(45, 190, 200, 0.72), rgba(45, 190, 200, 0) 76%),
+    radial-gradient(64% 40% at 84% 96%, rgba(56, 132, 255, 0.45), rgba(56, 132, 255, 0) 78%),
+    linear-gradient(165deg, rgba(24, 96, 84, 0.6), rgba(20, 78, 96, 0.55) 52%, rgba(28, 66, 128, 0.5));
+}
+html[data-theme='mint'] .card-glow-b {
+  background:
+    radial-gradient(68% 44% at 82% 6%, rgba(56, 200, 170, 0.8), rgba(56, 200, 170, 0) 74%),
+    radial-gradient(72% 48% at 10% 48%, rgba(45, 180, 205, 0.55), rgba(45, 180, 205, 0) 76%),
+    radial-gradient(72% 46% at 82% 92%, rgba(56, 132, 255, 0.45), rgba(56, 132, 255, 0) 78%),
+    linear-gradient(200deg, rgba(22, 92, 82, 0.55), rgba(18, 74, 94, 0.52) 52%, rgba(24, 60, 120, 0.5));
+}
+html[data-tone='light'] .card-glow {
+  opacity: 0.5;
+}
+
+/* ---------- 抽取集下拉：玻璃底 + 原生 select ---------- */
+.gb-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+}
+.gb-pick .pick-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #8fe3ff;
+  opacity: 0.9;
+}
+.gb-pick select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 0 16px 0 0;
+  cursor: pointer;
+}
+.gb-pick select option {
+  background: #101725;
+  color: #eaf4ff;
+}
+html[data-tone='light'] .gb-pick select {
+  color: #16243a;
+}
+html[data-tone='light'] .gb-pick select option {
+  background: #ffffff;
+  color: #16243a;
+}
+.gb-pick .caret {
+  position: absolute;
+  right: 9px;
+  width: 12px;
+  height: 12px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---------- 舞台 ---------- */
+.stage-actions .gb {
+  flex: 1 1 0;
+  justify-content: center;
+}
+.history h3 .gb-hist {
+  margin-left: auto;
+}
+.history h3 .gb-hist + .gb-hist {
+  margin-left: 6px;
+}
+
+/* ---------- 已抽走弹层：玻璃壳 ---------- */
+.gb-modal {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 16px;
+  border-radius: 26px;
+  animation: fadeUp 0.28s var(--ease) both;
+}
+.modal-actions .gb {
+  flex: 1 1 0;
+}
+
+/* ---------- 小屏幕：历史标题里的玻璃按钮不被挤压 ---------- */
+@media (max-width: 560px) {
+  .history h3 .gb-hist {
+    font-size: 10px !important;
+    padding: 0 8px !important;
+  }
+}
+
+/* ---------- 玻璃按钮在浅色主题下的文字色兜底 ---------- */
+html[data-tone='light'] .gb {
+  color: #16243a;
+}
+/* ============================================================
+   液态玻璃皮肤：给“还留在原版样式里”的小卡片 / 按钮 / 行
+   （芯片、历史行、统计格、步进器、提示按钮、徽标）统一上玻璃质感，
+   配色与 GlassCard / GlassButton 的深色玻璃一致。
+   ============================================================ */
+.lg-skin {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0.1) 100%),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.34) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.16),
+    0 10px 24px -16px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+}
+.lg-skin--soft {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.06) 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 8px 18px -16px rgba(0, 0, 0, 0.7);
+}
+html[data-tone='light'] .lg-skin {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.64) 50%, rgba(255, 255, 255, 0.8) 100%);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 0 0 1px rgba(18, 40, 80, 0.08),
+    0 10px 24px -18px rgba(18, 40, 80, 0.4);
+}
+html[data-tone='light'] .lg-skin--soft {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.42) 60%, rgba(255, 255, 255, 0.62) 100%);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+/* 统计格 */
+.stats > div.lg-skin {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0.1) 100%),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.34) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.16),
+    0 10px 24px -16px rgba(0, 0, 0, 0.8);
+}
+.stats > div.stat-btn.lg-skin:hover {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 46%, rgba(255, 255, 255, 0.15) 100%),
+    rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+/* 排除项芯片 */
+.ex-chip.lg-skin {
+  height: 27px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.24) inset, 0 6px 14px -12px rgba(0, 0, 0, 0.7);
+}
+.ex-chip.lg-skin:hover {
+  border-color: rgba(255, 160, 185, 0.55);
+  background: linear-gradient(160deg, rgba(255, 130, 160, 0.32), rgba(255, 120, 150, 0.14));
+}
+.ex-chip.more,
+.ex-chip.more:hover {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 已抽走弹层里的号码芯片 */
+.rm-chip.lg-skin {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 60%, rgba(255, 255, 255, 0.1));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.26) inset, 0 8px 16px -14px rgba(0, 0, 0, 0.8);
+}
+.rm-chip.lg-skin:hover {
+  border-color: rgba(160, 220, 255, 0.6);
+  background: linear-gradient(160deg, rgba(120, 200, 255, 0.3), rgba(130, 150, 255, 0.16));
+}
+
+/* 历史记录行 / 单条复制 */
+.h-main.lg-skin {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+  margin-bottom: 6px;
+}
+.h-main.lg-skin:active,
+.h-main.lg-skin:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
+}
+.h-copy.lg-skin {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  color: #eaf6ff;
+}
+
+/* 步进器：整体一块玻璃，± 按钮在玻璃上 */
+.stepper.lg-skin {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09)),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.3) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 10px 22px -18px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+.stepper.lg-skin button {
+  color: rgba(232, 244, 255, 0.85);
+  border-radius: 0;
+}
+.stepper.lg-skin button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.stepper.lg-skin button:active {
+  background: rgba(130, 190, 255, 0.28);
+}
+
+/* 提示条里的按钮 */
+.hint-btn.lg-skin {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.34) inset;
+  color: #f0f9ff;
+}
+.hint-btn.lg-skin:hover {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.12));
+}
+
+/* 顶部徽标 */
+.badge.lg-skin {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 60%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.36) inset, 0 10px 24px -20px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+
+/* 结果区改成玻璃面板：原版那层深色底交给玻璃自己画 */
+.screen[data-glass-host] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 弹层背后的一团柔光：让弹窗玻璃折射出颜色（贴在卡片后面，不外溢） */
+.gb-modal-wrap {
+  position: relative;
+  isolation: isolate;
+  width: min(440px, 100%);
+  border-radius: 26px;
+}
+.modal-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 26px;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 46% at 22% 12%, rgba(70, 130, 255, 0.95), rgba(70, 130, 255, 0) 74%),
+    radial-gradient(60% 50% at 82% 88%, rgba(150, 100, 255, 0.85), rgba(150, 100, 255, 0) 76%),
+    radial-gradient(52% 44% at 88% 8%, rgba(34, 211, 238, 0.6), rgba(34, 211, 238, 0) 76%),
+    linear-gradient(160deg, rgba(30, 60, 140, 0.75), rgba(50, 34, 116, 0.72) 55%, rgba(16, 50, 92, 0.75));
+}
+.gb-modal-wrap > .gb-modal {
+  position: relative;
+  z-index: 1;
+}
+
+/* 手写区恢复原版：几乎不可见（仅用于落笔识别） */
+.scratch-zone canvas {
+  opacity: 0.01;
+}
+
+/* ============================================================
+   全站玻璃化（第二版）：输入框、文本域、步进器、开关、统计格、
+   历史行、排除芯片、弹层芯片、顶部徽标全部交给官方玻璃组件绘制，
+   这里只把原版控件的底色/描边让位，并处理玻璃上的文字与几何。
+   ============================================================ */
+
+/* ---- 输入框 / 文本域：原生控件透明，玻璃由 GlassCard 画 ---- */
+.gf {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.gf input,
+.gf textarea {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(238, 246, 255, 0.95);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  outline: none;
+}
+.gf input::placeholder,
+.gf textarea::placeholder {
+  color: rgba(210, 224, 244, 0.38);
+}
+.gf-area {
+  height: auto;
+  min-height: 84px;
+  padding: 9px 12px;
+  align-items: stretch;
+}
+.gf-area textarea {
+  min-height: 66px;
+  line-height: 1.7;
+  resize: none;
+}
+html[data-tone='light'] .gf input,
+html[data-tone='light'] .gf textarea {
+  color: #14253e;
+}
+html[data-tone='light'] .gf input::placeholder,
+html[data-tone='light'] .gf textarea::placeholder {
+  color: rgba(24, 44, 74, 0.4);
+}
+.gf-name {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 11px !important;
+}
+
+/* ---- 抽取人数：整块玻璃，± 与数字都在玻璃上 ---- */
+.stepper {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
+}
+.stepper:focus-within {
+  box-shadow: 0 0 0 2px rgba(120, 200, 255, 0.35) !important;
+}
+.stepper button {
+  color: rgba(232, 244, 255, 0.82);
+}
+
+/* ---- 抽中后移出候选池：玻璃药丸 ---- */
+.toggle-glass .toggle {
+  padding: 0;
+  gap: 9px;
+}
+.toggle-glass .toggle span:last-child {
+  color: rgba(232, 242, 255, 0.88);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-tone='light'] .toggle-glass .toggle span:last-child {
+  color: #1b3350;
+}
+
+/* ---- 三个统计格 ---- */
+.stats > div {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 15px !important;
+}
+.stats > div.stat-btn {
+  cursor: pointer;
+}
+.stats > div.stat-btn:hover b {
+  color: #fff;
+}
+
+/* ---- 历史记录行（GlassButton 充当整行） ---- */
+.h-main {
+  margin-bottom: 6px;
+  color: inherit;
+  font-family: var(--font-ui);
+}
+.h-main .h-ids {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-main:active {
+  background: none;
+}
+
+/* ---- 排除项芯片 / 弹层号码芯片：玻璃按钮，去原版描边 ---- */
+.ex-chip,
+.rm-chip {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.ex-chip svg,
+.rm-chip svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0.65;
+}
+
+/* ---- 顶部徽标 ---- */
+.badge {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 9px !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 步进器里的数字：不要原版在浅色主题下给的白色底 */
+.stepper input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-tone='light'] .stepper input {
+  color: #16243a;
+}
+html[data-tone='light'] .stepper button {
+  color: #2b4464;
+}
+
+/* 浅色主题：玻璃上的历史行文字 */
+html[data-tone='light'] .h-main .h-ids {
+  color: #16243a;
+}
+html[data-tone='light'] .h-main .h-pool {
+  color: rgba(24, 44, 74, 0.55);
+}
+html[data-tone='light'] .h-main .h-time {
+  color: rgba(24, 44, 74, 0.62);
+}
