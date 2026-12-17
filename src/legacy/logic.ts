@@ -405,7 +405,7 @@ export function clearLayout(el: HTMLElement | null) {
 export function computeLayout(n: number, len: number, el: HTMLElement) {
   const W = Math.max(180, el.clientWidth - 34);
   const vh = window.innerHeight || 800;
-  const boxH = window.innerWidth < 900 ? Math.min(Math.max(vh * 0.38, 280), 340) : 420;
+  const boxH = window.innerWidth < 900 ? Math.min(Math.max(vh * 0.38, 280), 340) : Math.min(460, Math.max(420, vh * 0.56));
   const maxH = Math.max(120, boxH - 46);
   const maxCols = window.innerWidth < 520 ? 4 : 8;
   const cands: { c: number; r: number; w: number; h: number; fs: number; holes: number; score: number }[] = [];
@@ -417,14 +417,14 @@ export function computeLayout(n: number, len: number, el: HTMLElement) {
     const rawW = (W - GAP * (c - 1)) / c;
     if (rawW < 52) continue;
 
-    const capH = n <= 2 ? 150 : n <= 6 ? 132 : 104;
+    const capH = n <= 2 ? 160 : n <= 6 ? 140 : 122;
     const chFit = (maxH - 8 - GAP * (r - 1)) / r;
     if (chFit < 34) continue;
-    const ch = Math.floor(Math.min(rawW / 1.75, capH, chFit));
+    const ch = Math.floor(Math.min(rawW / 1.62, capH, chFit));
     if (ch < 34) continue;
 
-    const cw = Math.min(rawW, ch * 1.9, 260);
-    let fs = Math.min(ch * 0.46, (cw - 18) / (L * 0.63), 34);
+    const cw = Math.min(rawW, ch * 1.78, 250);
+    let fs = Math.min(ch * 0.5, (cw - 18) / (L * 0.63), 36);
     fs = Math.max(11, fs);
 
     const fill = n / (c * r);
