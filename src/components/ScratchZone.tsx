@@ -28,6 +28,7 @@ declare global {
 
 function buildPad(canvas: HTMLCanvasElement, mode: Mode, range: () => { min: number; max: number }): PadApi {
   const ctx = canvas.getContext('2d')!
+  const zone = canvas.parentNode as HTMLElement | null
   const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
   let strokes: number[][][] = []
   let current: number[][] | null = null
@@ -124,7 +125,10 @@ function buildPad(canvas: HTMLCanvasElement, mode: Mode, range: () => { min: num
     apply(payload)
   }
 
+  const ownsEvent = (event: PointerEvent) => event.target === canvas
+
   const onDown = (event: PointerEvent) => {
+    if (!ownsEvent(event)) return
     if (event.button !== undefined && event.button !== 0 && event.pointerType !== 'touch') return
     event.preventDefault()
     if (window.WXZHandwriting && window.WXZHandwriting.warmup) {
@@ -177,12 +181,12 @@ function buildPad(canvas: HTMLCanvasElement, mode: Mode, range: () => { min: num
     }
   }
 
-  canvas.addEventListener('pointerdown', onDown, { passive: false })
-  canvas.addEventListener('pointermove', onMove, { passive: false })
-  canvas.addEventListener('pointerenter', onEnter)
-  canvas.addEventListener('pointerup', stop)
-  canvas.addEventListener('pointercancel', stop)
-  canvas.addEventListener('pointerleave', stop)
+  zone?.addEventListener('pointerdown', onDown, { passive: false })
+  zone?.addEventListener('pointermove', onMove, { passive: false })
+  zone?.addEventListener('pointerenter', onEnter)
+  zone?.addEventListener('pointerup', stop)
+  zone?.addEventListener('pointercancel', stop)
+  zone?.addEventListener('pointerleave', stop)
 
   let resizeTimer = 0
   const onResize = () => {
@@ -197,12 +201,12 @@ function buildPad(canvas: HTMLCanvasElement, mode: Mode, range: () => { min: num
     resize,
     cleanup() {
       window.removeEventListener('resize', onResize)
-      canvas.removeEventListener('pointerdown', onDown)
-      canvas.removeEventListener('pointermove', onMove)
-      canvas.removeEventListener('pointerenter', onEnter)
-      canvas.removeEventListener('pointerup', stop)
-      canvas.removeEventListener('pointercancel', stop)
-      canvas.removeEventListener('pointerleave', stop)
+      zone?.removeEventListener('pointerdown', onDown)
+      zone?.removeEventListener('pointermove', onMove)
+      zone?.removeEventListener('pointerenter', onEnter)
+      zone?.removeEventListener('pointerup', stop)
+      zone?.removeEventListener('pointercancel', stop)
+      zone?.removeEventListener('pointerleave', stop)
     },
   } as PadApi & { cleanup: () => void }
 }
@@ -229,9 +233,13 @@ export function ScratchZone({ range }: { range: () => { min: number; max: number
         pads.forEach((pad) => pad.resize())
       }, 260)
     }
+    const resizeObserver = new ResizeObserver(() => pads.forEach((pad) => pad.resize()))
+    const zone = left.parentElement
+    if (zone) resizeObserver.observe(zone)
     window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('resize', onResize)
+      resizeObserver.disconnect()
       pads.forEach((pad) => pad.cleanup())
     }
   }, [])

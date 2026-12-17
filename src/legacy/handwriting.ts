@@ -53,7 +53,7 @@ const api = {
   },
 }
 
-;(window as unknown as { WXZHandwriting?: typeof api }).WXZHandwriting = api
-window.dispatchEvent(new Event('wxz-handwriting-ready'))
+export type HandwritingBridge = typeof api
+export const handwritingBridge: HandwritingBridge = api
 
 export {}

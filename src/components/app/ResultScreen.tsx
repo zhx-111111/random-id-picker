@@ -57,7 +57,7 @@ export function ResultScreen({ rolling, rollText, picks, pad, accOn, session, dr
                 <div className="chips">
                   {L.sortedNum(g.picks).map((v, k) =>
                     isLatest ? (
-                      <GlassBadge key={k} tint={0.3} speed={0.5} className="chip-glass">
+                      <GlassBadge key={k} tint={0.3} speed={0.5} frozen className="chip-glass">
                         {L.padNum(v, pad)}
                       </GlassBadge>
                     ) : (
@@ -86,7 +86,7 @@ export function ResultScreen({ rolling, rollText, picks, pad, accOn, session, dr
     <div className="chips" key={drawSeq}>
       {L.sortedNum(picks).map((v, i) => (
         <span className="chip-pop" key={i} style={{ animationDelay: i * 35 + 'ms' }}>
-          <GlassBadge tint={0.3} speed={0.5} className="chip-glass">
+          <GlassBadge tint={0.3} speed={0.5} frozen className="chip-glass chip-result-badge">
             {L.padNum(v, pad)}
           </GlassBadge>
         </span>

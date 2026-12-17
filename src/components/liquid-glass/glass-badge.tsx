@@ -27,6 +27,8 @@ export type GlassBadgeProps = {
   speed?: number
   /** Opacity of the tint over the backdrop (0–1). */
   tint?: number
+  /** Keep the label centered and disable the looping marquee. */
+  frozen?: boolean
   className?: string
 }
 
@@ -35,7 +37,7 @@ const OPTICS = (OPTION_UNITS * 1.35) / 120
 const HOVER_SPEED = 3.5
 const HOVER_ACCEL = 1.6
 
-export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, className = '' }: GlassBadgeProps) {
+export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, frozen = false, className = '' }: GlassBadgeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -81,8 +83,8 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
       dirty: true,
       visible: false,
       step: (dt, reduced) => {
-        still = reduced
-        if (reduced || !view.visible) return false
+        still = reduced || frozen
+        if (still || !view.visible) return false
         rate += ((hovered ? HOVER_SPEED : 1) - rate) * Math.min(1, dt * HOVER_ACCEL)
         offset += dt * speed * rate
         return true
@@ -240,12 +242,12 @@ export function GlassBadge({ children, dotColor, speed = 0.4, tint = 0.82, class
       parent?.removeEventListener('pointerleave', leave)
       delete host.dataset.glassReady
     }
-  }, [children, dotColor, speed, tint])
+  }, [children, dotColor, speed, tint, frozen])
 
   return (
     <span
       data-glass-host=""
-      className={`pointer-events-none inline-flex h-[22px] w-16 items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`}
+      className={`pointer-events-none inline-flex h-[22px] w-16 items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${frozen ? 'glass-static' : ''} ${className}`}
     >
       <GlassStyles />
       <canvas

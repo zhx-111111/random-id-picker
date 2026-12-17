@@ -1,4 +1,6 @@
 node_modules
 dist
+dist-app
+dist-publish
 .DS_Store
 *.log

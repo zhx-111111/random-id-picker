@@ -21,7 +21,8 @@ if (swOk) {
   else window.addEventListener('load', boot)
 }
 
-createRoot(document.getElementById('root')!).render(
+const mount = document.getElementById('root') ?? document.getElementById('app')
+createRoot(mount!).render(
   <StrictMode>
     <App />
   </StrictMode>,
