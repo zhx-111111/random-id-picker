@@ -43,7 +43,7 @@ export function TiltedCard({
   back = null,
   controlledRotation = false,
   disabled = false,
-  rotationApi,
+  rotationApi: rotationApiRef,
 }: TiltedCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
@@ -61,8 +61,8 @@ export function TiltedCard({
   const [lastY, setLastY] = useState(0);
 
   useEffect(() => {
-    if (!rotationApi) return;
-    rotationApi.current = {
+    if (!rotationApiRef) return;
+    rotationApiRef.current = {
       setRotation: (xValue, yValue) => {
         rotateX.set(xValue);
         rotateY.set(yValue);
@@ -70,9 +70,9 @@ export function TiltedCard({
       getRotation: () => ({ x: rotateX.get(), y: rotateY.get() }),
     };
     return () => {
-      rotationApi.current = null;
+      rotationApiRef.current = null;
     };
-  }, [rotationApi, rotateX, rotateY]);
+  }, [rotationApiRef, rotateX, rotateY]);
 
   function handleMouse(e: React.MouseEvent<HTMLDivElement>) {
     if (!ref.current || controlledRotation) return;
