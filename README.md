@@ -28,6 +28,8 @@ TS7 原生二进制在当前兼容包布局下解析不到内置 lib 声明（�
 src/
   App.tsx                 组合根：全局状态、副作用、事件处理与各面板装配
   main.tsx                入口，按顺序引入样式、挂载手写桥、注册 Service Worker
+  boot.ts                 启动加载动画控制（注入 / 最短展示 / 淡出移除 / 兜底超时）
+  boot-asset.ts           splash 样式与 markup（由 scripts/sync-boot.mjs 生成，勿手改）
   overlay.css             玻璃控件微调、投影模式样式
   components/
     app/                  自有 UI 拆分
@@ -50,6 +52,16 @@ src/
     handwriting.ts        @edumedia/handwriting-number-recognition 桥接
     css/                  原版 style.css / sets.css / themes.css / custom.css 原样保留
 ```
+
+## 启动加载动画
+
+打开页面先显示一块液态玻璃 splash（渐变转环 + logo + 流光进度条），随主题明暗自动换色，
+React 挂载完成后淡出移除；`prefers-reduced-motion` 时全部动画静止。
+
+- GitHub Pages / 单文件版：splash 静态写在 `index.html`（`boot:start/end` 标记 + `<style id="boot-css">`），首帧即渲染；
+- Tiana 入口（`assets/app.js`）：宿主页面没有我们的 index.html，`src/boot.ts` 在模块求值时注入同一份 splash；
+- 修改 splash 外观只改 `index.html`，然后运行 `node scripts/sync-boot.mjs` 重新生成 `src/boot-asset.ts`；
+- 脚本加载失败时 15 秒兜底自动收起，不会卡死在加载态。
 
 ## 全屏投影模式
 
