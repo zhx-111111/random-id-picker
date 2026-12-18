@@ -21,6 +21,8 @@ CI（GitHub Pages 部署 workflow）在 build 前会先跑 `typecheck` 与 `lint
 工具链说明：`typescript` 依赖别名到 `@typescript/typescript6`（TS6，提供 `tsc6` 与 ESLint 所需的编译器 API），
 `@typescript/native` 别名到 typescript@7 提供原生 `tsc`。typecheck 门禁走 `tsc6`：
 TS7 原生二进制在当前兼容包布局下解析不到内置 lib 声明（上游打包问题），`tsc6` 稳定且检查等价。
+两个 TS 别名依赖均精确固定版本（不带 caret）：上游发新版时 `npm ci` 会对别名范围重新求值，
+导致与 lockfile 失同步而直接失败；升级时请同步更新 package.json 与 package-lock.json。
 
 ## 目录
 
