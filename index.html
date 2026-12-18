@@ -33,8 +33,73 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5.2.5/index.min.css" />
+    <style id="boot-css">
+      /* 启动加载动画：首帧静态渲染，React 挂载后由 src/boot.ts 淡出移除。
+         与 src/boot-asset.ts 保持同步（scripts/sync-boot.mjs 生成）。 */
+      #boot{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#d6e2f3;color:#16243a;font-family:Inter,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .55s ease,visibility .55s}
+      html[data-tone="dark"] #boot{background:#04060b;color:#eaf4ff}
+      html[data-theme="dusk"] #boot{background:#0a0604}
+      html[data-theme="mint"] #boot{background:#c2ddce}
+      #boot.boot-hide{opacity:0;visibility:hidden;pointer-events:none}
+      #boot.boot-hide .boot-card{transform:scale(.96) translateY(6px)}
+      .boot-bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:bootDrift 14s ease-in-out infinite alternate}
+      .boot-bg i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,rgba(34,211,238,.4),transparent 70%)}
+      .boot-bg i:nth-child(2){width:42vmax;height:42vmax;right:-12vmax;top:6vmax;background:radial-gradient(circle,rgba(139,92,246,.34),transparent 70%);animation-delay:-5s}
+      .boot-bg i:nth-child(3){width:40vmax;height:40vmax;left:16vmax;bottom:-16vmax;background:radial-gradient(circle,rgba(244,114,182,.3),transparent 70%);animation-delay:-9s}
+      html[data-tone="dark"] .boot-bg i{opacity:.42}
+      .boot-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;padding:34px 46px 30px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.46));border:1px solid rgba(255,255,255,.88);box-shadow:0 1px 0 rgba(255,255,255,.92) inset,0 0 0 1px rgba(20,40,80,.06),0 24px 60px -30px rgba(20,40,80,.45);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);transition:transform .55s ease;animation:bootIn .6s cubic-bezier(.22,1,.36,1) both}
+      html[data-tone="dark"] .boot-card{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.045));border-color:rgba(255,255,255,.24);box-shadow:0 1px 0 rgba(255,255,255,.26) inset,0 24px 60px -30px rgba(0,0,0,.85)}
+      .boot-emblem{position:relative;width:96px;height:96px;display:grid;place-items:center}
+      .boot-ring{position:absolute;inset:0;width:100%;height:100%;animation:bootSpin 1.6s linear infinite}
+      .boot-logo{width:44px;height:44px;color:#0a84ff;animation:bootPulse 2.2s ease-in-out infinite}
+      html[data-tone="dark"] .boot-logo{color:#8fe3ff}
+      .boot-title{font-size:17px;font-weight:700;letter-spacing:.02em}
+      .boot-sub{font-size:12px;opacity:.62}
+      .boot-bar{position:relative;width:150px;height:4px;border-radius:99px;overflow:hidden;background:rgba(127,150,190,.22)}
+      .boot-bar i{position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#8b5cf6,#f472b6);animation:bootSlide 1.3s ease-in-out infinite}
+      @keyframes bootSpin{to{transform:rotate(360deg)}}
+      @keyframes bootSlide{0%{left:-40%}100%{left:100%}}
+      @keyframes bootPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+      @keyframes bootIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+      @keyframes bootDrift{from{transform:translate(-6%,-4%) scale(1)}to{transform:translate(6%,5%) scale(1.15)}}
+      @media (prefers-reduced-motion:reduce){.boot-ring,.boot-logo,.boot-bar i,.boot-bg i,.boot-card{animation:none}.boot-bar i{left:30%}#boot{transition:opacity .2s}}
+    </style>
   </head>
   <body>
+    <!-- boot:start -->
+    <div id="boot" role="status" aria-label="正在加载">
+      <div class="boot-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="boot-card">
+        <div class="boot-emblem">
+          <svg class="boot-ring" viewBox="0 0 96 96" aria-hidden="true">
+            <defs>
+              <linearGradient id="bootGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22d3ee"/>
+                <stop offset=".5" stop-color="#8b5cf6"/>
+                <stop offset="1" stop-color="#f472b6"/>
+              </linearGradient>
+            </defs>
+            <circle cx="48" cy="48" r="42" fill="none" stroke="rgba(127,150,190,.18)" stroke-width="3"/>
+            <circle cx="48" cy="48" r="42" fill="none" stroke="url(#bootGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="66 198"/>
+          </svg>
+          <svg class="boot-logo" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M145.7 89.9 L156.6 20.7 A100 100 0 0 1 218.7 56.6 L164.3 100.6 A30 30 0 0 0 145.7 89.9 Z M156 121.2 L221.4 96.2 A100 100 0 0 1 221.4 167.8 L156 142.8 A30 30 0 0 0 156 121.2 Z M151.3 150.9 L205.7 194.9 A100 100 0 0 1 143.6 230.8 L132.7 161.6 A30 30 0 0 0 151.3 150.9 Z M123.3 161.6 L112.4 230.8 A100 100 0 0 1 50.3 194.9 L104.7 150.9 A30 30 0 0 0 123.3 161.6 Z M100 142.8 L34.7 167.8 A100 100 0 0 1 34.7 96.2 L100 121.2 A30 30 0 0 0 100 142.8 Z M104.7 113.1 L50.3 69.1 A100 100 0 0 1 112.4 33.2 L123.3 102.4 A30 30 0 0 0 104.7 113.1 Z"/></svg>
+        </div>
+        <div class="boot-title"><span>随机学号抽取器</span></div>
+        <div class="boot-sub"><span>液态玻璃界面准备中…</span></div>
+        <div class="boot-bar" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+    <!-- boot:end -->
+    <script>
+      /* 兜底：脚本加载失败时 15s 后强制收起 splash，不让页面卡死在加载态 */
+      setTimeout(function () {
+        var b = document.getElementById('boot');
+        if (b && !b.classList.contains('boot-hide')) {
+          b.classList.add('boot-hide');
+          setTimeout(function () { b.parentNode && b.parentNode.removeChild(b); }, 700);
+        }
+      }, 15000);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

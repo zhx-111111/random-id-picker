@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { hideBoot } from './boot'
+
 import './tailwind.css'
 import './legacy/css/style.css'
 import './legacy/css/sets.css'
@@ -27,3 +29,6 @@ createRoot(mount!).render(
     <App />
   </StrictMode>,
 )
+
+/* 应用挂载后收起启动加载动画（boot.ts 内部保证最短展示时长与双 rAF） */
+hideBoot()
