@@ -1,0 +1,129 @@
+/* ============================================================
+   微软商店上架前修复（2027-01）
+   1) 设置卡区间行 / 人数步进器 / 开关行 / 窄屏溢出
+      根因：flex 子项 min-width:auto + legacy input[type=text]
+      的 width:100% 压过 .step-input 的 3.4em，内容撑破卡片。
+   2) GlassCounter 被旧版 .stats span{display:block;font-size:10.5px}
+      压制，多位数字纵向堆叠、与标签重叠；用更高特异性还原。
+   本文件在 overlay.css 之后加载。
+   ============================================================ */
+
+/* ---- 布局收缩 ---- */
+
+/* 网格两列都允许收缩，玻璃包裹层与卡片不被 min-content 撑破 */
+.layout { grid-template-columns: minmax(0, 396px) minmax(0, 1fr); }
+.layout > *,
+.glass-wrap,
+.card { min-width: 0; }
+
+/* 区间行、计数行：弹性子项可收缩到内容最小宽度以下 */
+.field-row { min-width: 0; }
+.field-row > .field { min-width: 0; }
+.field-row .field > [data-glass-host] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.field-row [data-slot="input-group"] input { min-width: 0; }
+
+/* 人数步进器：固定紧凑宽度，压过 legacy 的 input[type=text]{width:100%} */
+.stepper-glass { flex: 0 0 auto; max-width: 100%; }
+.stepper-glass [data-slot="toolbar-button"] { flex: 0 0 auto; }
+.stepper-glass [data-slot="toolbar"] > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.stepper-glass input.step-input {
+  width: 3.2em !important;
+  min-width: 3.2em;
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+/* 计数行：步进器 + 移出开关，空间不足时允许换行而不是重叠 */
+.count-row {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+.count-row > .field:first-child { flex: 0 0 auto; }
+.count-row .toggle-wrap {
+  flex: 1 1 150px;
+  min-width: 0;
+  min-height: 40px;
+}
+.count-row .toggle-wrap label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.count-row .toggle-wrap span {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+/* 操作按钮行不溢出 */
+.actions { min-width: 0; }
+.actions .draw-btn { min-width: 0; }
+
+/* 窄屏：计数行纵向堆叠时占满宽度 */
+@media (max-width: 560px) {
+  .count-row { flex-direction: column; align-items: stretch; }
+  .count-row > .field:first-child,
+  .count-row .toggle-wrap { flex: 1 1 auto; width: 100%; }
+  .stepper-glass { align-self: flex-start; }
+}
+
+/* ---- GlassCounter 统计数字修复 ---- */
+
+.stats .stat-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.stats .stat-num .t-reel,
+.stats .stat-num .t-reel span {
+  font-size: inherit;
+  font-weight: 700;
+  color: inherit;
+  letter-spacing: -0.01em;
+}
+.stats .stat-num .t-reel {
+  display: inline-flex;
+  align-items: center;
+  height: 1.2em;
+  margin: 0;
+  white-space: pre;
+}
+.stats .stat-num .t-reel-col {
+  position: relative;
+  display: inline-block;
+  height: 1.2em;
+  line-height: 1.2em;
+  margin: 0;
+}
+.stats .stat-num .t-reel-digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.stats .stat-num .t-reel-sizer { visibility: hidden; margin: 0; }
+.stats .stat-num .t-reel-sep {
+  display: inline-block;
+  height: 1.2em;
+  line-height: 1.2em;
+  margin: 0;
+}
