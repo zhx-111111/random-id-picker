@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>隐私政策 · 随机学号抽取器</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 40px 16px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: #1d2433; line-height: 1.75;
+      background:
+        radial-gradient(900px 500px at 12% -8%, rgba(34, 211, 238, .16), transparent 60%),
+        radial-gradient(900px 520px at 105% 0%, rgba(139, 92, 246, .14), transparent 55%),
+        linear-gradient(180deg, #eef4fb 0%, #e6edf8 100%);
+      min-height: 100vh;
+    }
+    main {
+      max-width: 780px; margin: 0 auto; padding: 36px clamp(20px, 5vw, 48px) 44px;
+      background: rgba(255, 255, 255, .72);
+      border: 1px solid rgba(255, 255, 255, .9);
+      border-radius: 24px;
+      box-shadow: 0 24px 70px rgba(40, 60, 110, .16), inset 0 1px 0 rgba(255,255,255,.9);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+    }
+    h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: .5px; }
+    .meta { color: #5b6678; font-size: 14px; margin: 0 0 24px; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    p, li { font-size: 15px; }
+    ul { padding-left: 22px; margin: 8px 0; }
+    a { color: #0e7490; word-break: break-all; }
+    .badge {
+      display: inline-block; font-size: 13px; color: #0f766e;
+      background: rgba(20, 184, 166, .12); border: 1px solid rgba(20, 184, 166, .25);
+      padding: 3px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid rgba(60,80,120,.15);
+      color: #6b7688; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">无账号 · 无广告 · 无追踪</span>
+    <h1>隐私政策</h1>
+    <p class="meta">应用：随机学号抽取器（PWA / Microsoft Store 版）　生效日期：2027 年 1 月 1 日</p>
+
+    <p>「随机学号抽取器」是一款供课堂使用的随机抽取工具，以渐进式网页应用（PWA）形式提供，Microsoft Store 版本为托管式应用，运行时加载官方网页。我们高度重视隐私，本政策说明数据的处理方式。</p>
+
+    <h2>1. 我们不收集个人信息</h2>
+    <ul>
+      <li>应用<strong>无需注册账号</strong>，不要求填写姓名、手机号、邮箱等身份信息。</li>
+      <li>应用内<strong>没有广告、没有统计分析 SDK、没有行为追踪或指纹识别</strong>。</li>
+      <li>开发者不会主动收集您输入的学号、排除名单、抽取集名称或历史记录。</li>
+    </ul>
+
+    <h2>2. 数据仅保存在您的设备本地</h2>
+    <p>您在使用过程中产生的全部数据，包括学号区间、排除名单、指定名单、抽取集（语文 / 数学 / 临时集等）、抽取历史、撤销记录与主题设置，均通过浏览器的 localStorage / sessionStorage 与 Service Worker 缓存保存在<strong>当前设备本地</strong>，不会上传到开发者的服务器。</p>
+    <ul>
+      <li>临时抽取集在关闭网页 / 应用后按设计自动清除。</li>
+      <li>固定抽取集与历史记录按应用内说明保留（最长 7 天），到期自动清理。</li>
+      <li>「导出 CSV」功能由您主动触发，文件仅保存到您选择的本地位置。</li>
+    </ul>
+
+    <h2>3. 网络请求与托管服务</h2>
+    <p>应用本身由以下静态网页托管服务分发，加载页面时托管方可能按其自身政策记录常规访问日志（如 IP 地址、请求时间）：</p>
+    <ul>
+      <li>GitHub Pages：<a href="https://zhx-111111.github.io/random-id-picker/">https://zhx-111111.github.io/random-id-picker/</a></li>
+      <li>备用托管（Tiana Cloud）：<a href="https://ethereal.de5.net/">https://ethereal.de5.net/</a></li>
+    </ul>
+    <p>为显示字体，页面会从 jsDelivr CDN 加载开源字体文件；除此之外，应用不向任何第三方发送您的业务数据。Service Worker 仅缓存同源静态资源，以便离线打开界面。</p>
+
+    <h2>4. 学号数据与课堂场景</h2>
+    <p>学号可能被学校视为学生个人信息。本工具定位为教师课堂用具，学号由教师自行输入并仅在本机处理。请教师按照所在学校的规定保管设备、导出的 CSV 文件与抽取记录；如需在公用电脑上使用，建议课后清除浏览器 / 应用数据。</p>
+
+    <h2>5. 数据删除</h2>
+    <ul>
+      <li>您可在应用内删除单条历史、清空记录、删除抽取集，或使用「全部放回 / 重置」功能。</li>
+      <li>清除浏览器站点数据、在 Windows「设置 → 应用 → 已安装的应用」中清除本应用数据，或卸载应用，即可删除本地保存的全部数据。</li>
+    </ul>
+
+    <h2>6. 儿童与未成年人</h2>
+    <p>本应用不提供账号体系，不面向学生直接收集任何信息。课堂使用由教师组织，建议在教师指导下进行。</p>
+
+    <h2>7. 开源与联系</h2>
+    <p>应用源代码公开于：<a href="https://github.com/zhx-111111/random-id-picker">https://github.com/zhx-111111/random-id-picker</a>。如对本隐私政策有疑问，可通过仓库 Issues 联系：<a href="https://github.com/zhx-111111/random-id-picker/issues">https://github.com/zhx-111111/random-id-picker/issues</a>。</p>
+
+    <h2>8. 政策更新</h2>
+    <p>如功能变化导致本政策需要更新，我们会在本页面公布新版本并更新生效日期。</p>
+
+    <footer>© 2027 随机学号抽取器 · 本页面为应用隐私政策，可在离线状态下随应用缓存访问。</footer>
+  </main>
+</body>
+</html>
