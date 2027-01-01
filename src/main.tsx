@@ -19,9 +19,8 @@ const swOk =
   'serviceWorker' in navigator &&
   (location.protocol === 'https:' || ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0)
 if (swOk) {
-  const boot = () => navigator.serviceWorker.register('./sw.js').catch(() => undefined)
-  if (document.readyState === 'complete') boot()
-  else window.addEventListener('load', boot)
+  // 立即注册，不等待 window.load（避免字体等外链拖慢导致检测不到 SW）
+  navigator.serviceWorker.register('./sw.js').catch(() => undefined)
 }
 
 const mount = document.getElementById('root') ?? document.getElementById('app')
